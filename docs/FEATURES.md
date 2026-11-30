@@ -62,6 +62,7 @@ Release preparations are in [PR #23](https://github.com/chienyuanchang/rich-diff
 - [ ] **Remove full sidebar dismissal and its restore launcher** — keep the sidebar's discoverable collapse/expand behavior instead of allowing it to enter a fully hidden state. Preserve the existing keyboard toggle and saved layout preferences.
 - [ ] **Keep Outline preparation from expanding a collapsed sidebar** — let the book action select and prepare Outline in the background while preserving the reviewer's collapsed layout; keep the `b` shortcut's existing expand-and-show behavior.
 - [ ] **Show non-blocking Preview preparation progress** — keep the page usable while the collapsed or expanded sidebar shows stable, visibly active feedback for opening Preview, preparing review data, or finding files.
+- [ ] **Keep change highlights aligned after an automatic table of contents** — ensure generated contents links do not receive highlights intended for edited document sections.
 
 ### Azure DevOps v1.6.0
 
@@ -177,6 +178,12 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
   - **GitHub:** 📋 Planned.
   - **ADO:** 📋 Planned through the shared matcher.
   - Establish a fixture baseline before changing the algorithm; preserve monotonic forward matching and safe source bounds.
+
+- [ ] **P1 — Keep ADO change highlights aligned after generated tables of contents**
+  - **Outcome:** changes below an ADO-generated table of contents remain highlighted on the content that actually changed.
+  - **GitHub:** — ADO's `[[_TOC_]]` syntax has no equivalent rendered surface here.
+  - **ADO:** 📋 Targeted for ADO v1.5.0; verify the reported offset in Preview fixtures and a live ADO pull request before release.
+  - **Acceptance:** cover a source file containing `[[_TOC_]]` and the corresponding rendered Preview contents; changed blocks below the generated contents list retain their correct highlights and source-line anchors, while files without a generated contents list remain unchanged.
 
 - [ ] **P2 — Comment on deleted lines**
   - **GitHub:** 📋 Planned. The LEFT-side payload is known; work needs base-source mapping, side-aware anchors, and a distinct removed-line affordance.

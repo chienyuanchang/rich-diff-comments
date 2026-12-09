@@ -13,6 +13,13 @@
     "128": "icons/icon-128.png"
   },
   "host_permissions": ["https://github.com/*"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "markdown-pr-github@chienyuanchang",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
   "content_scripts": [
     {
       "matches": [

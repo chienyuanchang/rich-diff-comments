@@ -75,7 +75,7 @@ try {
     if (-not (Test-Path $changelogPath)) { throw "GitHub CHANGELOG.md is missing" }
     $changelog = [System.IO.File]::ReadAllText($changelogPath, [System.Text.Encoding]::UTF8)
     $json = ConvertTo-Json -InputObject $changelog -Compress
-    $script = 'globalThis.GRDC_CHANGELOG = ' + $json + ';' + "`n"
+    $script = 'window.GRDC_CHANGELOG = ' + $json + ';' + "`n"
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText((Join-Path $targetDir 'changelogData.js'), $script, $utf8NoBom)
     Write-Host "[dev-sync] github : CHANGELOG.md bundled -> changelogData.js"

@@ -4,14 +4,20 @@ All notable changes to Markdown PR Comments for GitHub (formerly *Rich Diff Comm
 
 ## [Unreleased]
 
+## [1.17.0] — 2026-12-10
+
 ### Added
 
-- **Reply and resolve in one step.** When replying to an open conversation, choose **Reply and resolve** to post your reply and close the conversation together. **Reply** still posts without changing the conversation, and **Resolve** still works without a reply. If your reply posts but resolving fails, you're told so and can resolve again without posting twice.
+- **Reply and resolve in one step.** When replying to an open conversation, choose **Reply and resolve** to post your reply and close the conversation together. **Reply** still posts without resolving, and **Resolve** still works without a reply. If your reply posts but resolving fails, you're told so and can resolve again without posting twice.
 - **Hide What's new.** Turn off **Show What's new** in View options to hide the sidebar's help button and its unread dot; the toolbar narrows to fit. Turning it back on restores them without marking anything as read.
 
 ### Changed
 
 - **What's new no longer opens by itself.** After a feature update, a red dot appears on the sidebar's help button instead. Click it whenever you're ready to read the notes.
+
+### Fixed
+
+- **Closing What's new restores the compact sidebar.** If the sidebar was collapsed when you opened the notes, it collapses again when you close them.
 
 ## [1.16.0] — 2026-11-26
 

@@ -1,12 +1,10 @@
-# Chrome Web Store submission — v1.16.0
+# Chrome Web Store submission — v1.17.0
 
 > Maintained for the GitHub extension release.
 > Paste each section into the Chrome Web Store Developer Console.
 > Dashboard: <https://chrome.google.com/webstore/devconsole>
 
 ## Submission notes (edit before submitting)
-
-v1.16.0 adds optional Listening, opt-in online voices, and a sidebar changelog. When an online voice is used, the browser may send the PR text being read to its provider. No new permissions or host permissions were added. Review the store's data-use categories and certifications before submission.
 
 <!--
 Use this space for submission-specific context the reviewer should know
@@ -23,14 +21,13 @@ but that isn't true of every version. Examples:
 - This version expands market scope / changes visibility from Unlisted
   to Public.
 
-Delete this entire block if there's nothing submission-specific to say.
-The block is HTML-commented so it won't render even if you forget.
+Leave this block commented out when there's nothing submission-specific to say.
 -->
 
 ## Package
 
-- **Expected zip:** `releases/1.16.0/rdc-1.16.0.zip` (relative to the repository root)
-- **Manifest version:** `1.16.0`
+- **Expected zip:** `releases/1.17.0/rdc-1.17.0.zip` (relative to the repository root)
+- **Manifest version:** `1.17.0`
 
 ## Product details
 
@@ -54,6 +51,10 @@ Comment, reply, resolve, and collapse sections directly in GitHub PR rich-diff (
 ```
 🆕 What's new in recent releases
 
+v1.17.0 (2026-12-10)
+• Post a reply and resolve an inline conversation in one step.
+• What's new stays closed until you open it. Look for an unread dot, or hide the help button in View options.
+
 v1.16.0 (2026-11-26)
 • Listen to changes with highlighted sentences and optional online voices; Listening settings stay in sync across open PR tabs.
 • Discover updates in the sidebar and revisit the complete notes for the latest five releases.
@@ -61,10 +62,6 @@ v1.16.0 (2026-11-26)
 v1.15.0 (2026-11-24)
 • Opt in to opening selected Markdown files in rich diff automatically, including on the first selection.
 • Find visibility and behavior settings together under the gear, with an indicator for hidden content and Restore defaults.
-
-v1.14.0 (2026-11-03)
-• View options lets you show or hide removed content and resolved comments independently.
-• Comments stay on the correct lines on newer GitHub file pages, and deleting a comment no longer returns you to a previously visited section.
 
 📌 Just installed? Hard-refresh (Ctrl+Shift+R / Cmd+Shift+R) any GitHub PR tab that was already open when you clicked Add to Chrome — the extension only activates on tabs loaded AFTER install. New tabs work automatically.
 
@@ -76,7 +73,7 @@ What it does:
 
 • Hover any paragraph, heading, list item, table row, or code block in rich-diff and a blue "+" appears. Click it, type a comment, click Comment. The comment posts as a real PR review comment on the correct source line.
 • Drag the "+" from one block to another to leave a multi-line range comment.
-• Existing review threads render inline as "N comments" badges, anchored to the rendered block they belong to. Expand a thread to read, reply, resolve, or unresolve — all without leaving rich-diff.
+• Existing review threads render inline as "N comments" badges, anchored to the rendered block they belong to. Expand a thread to read, reply, resolve, or unresolve without leaving rich-diff. Choose Reply and resolve to do both at once.
 • Commented table rows and fenced-code lines keep persistent markers beside the affected content. Shared rows or lines show a count and cycle through their conversations by mouse or keyboard.
 • Copy a direct link or the original Markdown body from any visible review comment's header.
 • Comment box matches GitHub's UI: Markdown toolbar, Write / Preview tabs, @mention autocomplete, Cmd/Ctrl+Enter to submit.
@@ -84,7 +81,7 @@ What it does:
 • View options — open the sidebar's gear to control removed content and resolved comments independently, or opt in to automatically rendering selected Markdown files while respecting your choice to switch a file to source. An indicator shows when content is hidden, and Restore defaults resets the options.
 • Changes tab — a list of every changed block in document order with an added / removed / mixed glyph and a snippet, so you can scan the edits without reading the kept prose. Step through with `[` / `]`, click the page icon in the header to jump to the next change in one tap, or press `1` / `2` / `3` to switch sidebar tabs (Changes / Threads / Outline) from the keyboard.
 • Listening — off by default; optionally read changes aloud with highlighted sentences and adjustable voice and speed. On-device voices are preferred. If you allow online voices, playback may use one and your browser may send the PR text being read to its provider. Listening settings sync across open GitHub tabs.
-• What's new — discover feature updates in the sidebar and revisit the complete notes for the latest five releases.
+• What's new — a red dot on the sidebar's help button marks unread feature updates. Open the notes when you're ready, or hide the button in View options.
 • Outline button in the sidebar header — click the book icon (or press `b`) to switch to the Outline tab. If any Markdown files in a standard PR aren't rendered yet, they're rendered first so the outline has headings to show. On GitHub's optimized large-PR view, the sidebar instead explains that Markdown files must be reviewed and switched to rich diff one at a time because offscreen files are unloaded.
 • Outline tab — a heading tree of every modified Markdown file with a comment-count pill per section; click to jump, fold individual sections or bulk-fold by level (Fold H1 / H2 / H3 / Expand all).
 • Heading anchor links (Table of Contents) work in rich-diff — clicking `[Section](#section)` scrolls to the heading.
@@ -180,16 +177,17 @@ This extension activates only on GitHub Pull Request pages (https://github.com/*
 
 == How to test ==
 
-1. Install the extension. No login or test account needed — the reviewer's own GitHub session is sufficient.
+1. Install the extension and sign in to GitHub.
 2. Open any public PR that modifies a Markdown (.md) file, e.g. any closed PR from:
    https://github.com/microsoft/vscode/pulls?q=is:pr+is:closed+.md
 3. Click "Files changed".
 4. On a modified .md file, click the document/page icon in the file header to toggle the rich-diff (rendered) view.
 5. Hover over any paragraph, heading, list item, or table row — a blue "+" appears at the left. Click it, type a comment, click "Comment". Verify it appears in GitHub's own "Conversation" tab too.
-6. Existing review threads appear inline as "N comments" badges. Click to expand, then Reply or Resolve.
+6. Expand an inline "N comments" badge. Try Reply, or Reply and resolve on an open thread you can resolve.
 7. Optional: drag "+" from one block to another for a multi-line range comment. Click the chevron next to a heading to collapse a section.
 8. Open View options from the sidebar's gear. Uncheck Show removed content or Show resolved comments; verify the document and Threads update. Try Restore defaults, then enable automatic rendering and select another Markdown file.
 9. Enable Listening in View options and play a change. Online voices are separately opt-in; when used, the browser may send spoken PR text to the voice provider.
+10. Open What's new from the sidebar, then turn off Show What's new in View options to hide its button.
 
 == Authentication ==
 
@@ -209,6 +207,21 @@ https://github.com/chienyuanchang/rich-diff-comments/blob/main/PRIVACY.md
 - **Region:** All regions
 
 ## What's new in this version
+
+### v1.17.0 — 2026-12-10
+
+#### Added
+
+- **Reply and resolve in one step.** Post a reply and close the conversation together from the inline reply box.
+- **Hide What's new.** Turn off Show What's new in View options to hide the help button and its red dot without marking the notes as read.
+
+#### Changed
+
+- **What's new no longer opens by itself.** An unread dot lets you know when there's a feature update to read.
+
+#### Fixed
+
+- **Closing What's new restores the compact sidebar** if it was collapsed before you opened the notes.
 
 ### v1.16.0 — 2026-11-26
 
@@ -237,21 +250,5 @@ https://github.com/chienyuanchang/rich-diff-comments/blob/main/PRIVACY.md
 #### Changed
 
 - **Find review settings together.** View options now groups visibility and behavior settings under a gear, shows when content is hidden, and lets you restore the default settings.
-
-### v1.14.0 — 2026-11-03
-
-#### Added
-
-- **Read rich diff with less clutter.** Uncheck Show removed content in View options to hide deletions while retaining added and unchanged content and access to conversations.
-
-#### Changed
-
-- **Choose which conversations you see.** Uncheck Show resolved comments to hide resolved conversations throughout the document and Threads; counts and markers follow your choice.
-- **Display settings are together in View options.** Independent checkboxes control removed content and resolved comments, with an indicator when either is hidden.
-
-#### Fixed
-
-- **Comments stay anchored to the correct lines on GitHub's newer file pages**, avoiding shifted comment locations and rejected submissions.
-- **Deleting a comment keeps you near the discussion**, rather than returning to a previously visited section.
 
 <!-- End of submission copy. -->

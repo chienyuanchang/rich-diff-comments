@@ -3547,6 +3547,7 @@
   const SIDEBAR_TAB_KEY = 'grdc_sidebar_tab';
   const RELEASE_NOTES_SEEN_KEY = 'grdc_release_notes_seen';
   const SHOW_RELEASE_NOTES_KEY = 'grdc_show_release_notes';
+  const temporarilyExpandedForNotes = new WeakSet();
 
   function releaseNotesEnabled() {
     try {
@@ -3582,6 +3583,12 @@
   }
 
   function showReleaseNotes(sidebar, show) {
+    if (show && sidebar.classList.contains('grdc-sidebar-collapsed')) {
+      temporarilyExpandedForNotes.add(sidebar);
+      sidebar.classList.remove('grdc-sidebar-collapsed');
+    } else if (!show && temporarilyExpandedForNotes.delete(sidebar)) {
+      sidebar.classList.add('grdc-sidebar-collapsed');
+    }
     sidebar.classList.toggle('grdc-release-notes-open', show);
     sidebar.querySelector('.grdc-release-notes').hidden = !show;
     sidebar.querySelector('.grdc-sidebar-release-notes').setAttribute('aria-expanded', String(show));
@@ -3626,12 +3633,6 @@
     }
     const button = sidebar.querySelector('.grdc-sidebar-release-notes');
     button.addEventListener('click', () => {
-      if (sidebar.classList.contains('grdc-sidebar-collapsed')) {
-        sidebar.classList.remove('grdc-sidebar-collapsed');
-        try { localStorage.setItem(SIDEBAR_COLLAPSE_KEY, '0'); } catch (error) {
-          console.warn('[GRDC] Could not save sidebar state:', error);
-        }
-      }
       markReleaseNotesSeen(sidebar, notes.announcementVersion);
       showReleaseNotes(sidebar, true);
     });
@@ -4016,6 +4017,7 @@
     } catch (_) {}
     const sidebar = document.querySelector('.grdc-sidebar');
     if (sidebar) {
+      temporarilyExpandedForNotes.delete(sidebar);
       sidebar.style.left = '';
       sidebar.style.top = '';
       sidebar.style.right = '';
@@ -4079,6 +4081,10 @@
     let previousWidth = intendedWidth;
     let previousInlineWidth = sidebar.style.width;
     const ro = new ResizeObserver(() => {
+      if (temporarilyExpandedForNotes.has(sidebar)) {
+        clearTimeout(writeTimer);
+        return;
+      }
       if (sidebar.classList.contains('grdc-sidebar-collapsed')) return;
       for (const item of sidebar._grdcResizeScrollLock || []) {
         if (item.scroller.isConnected) item.scroller.scrollTop = item.scrollTop;
@@ -4539,8 +4545,8 @@
       });
     }
 
-    // Apply persisted state.
-    sidebar.classList.toggle('grdc-sidebar-collapsed', collapsed);
+    // Keep an open What's new preview visible during a sidebar rebuild.
+    sidebar.classList.toggle('grdc-sidebar-collapsed', collapsed && !temporarilyExpandedForNotes.has(sidebar));
     const renderAllBtn = sidebar.querySelector('.grdc-sidebar-render-md');
     const largePrMode = isVirtualizedLargePrMode();
     const renderState = markdownRenderState();
@@ -6122,11 +6128,11 @@
       const sidebar = document.querySelector('.grdc-sidebar');
       if (!sidebar) return;
       e.preventDefault();
+      showReleaseNotes(sidebar, false);
       if (sidebar.classList.contains('grdc-sidebar-collapsed')) {
         sidebar.classList.remove('grdc-sidebar-collapsed');
         try { localStorage.setItem(SIDEBAR_COLLAPSE_KEY, '0'); } catch (_) {}
       }
-      showReleaseNotes(sidebar, false);
       const target = e.key === '1' ? 'changes'
         : e.key === '2' ? 'threads'
         : 'outline';

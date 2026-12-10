@@ -97,6 +97,7 @@ test('unread feature notes show a dot without opening and can be reopened after 
   await panel.getByRole('button', { name: "Close What's new" }).click();
   await expect(panel).toBeHidden();
   await expect(page.locator('.grdc-sidebar-tab[aria-selected="true"]')).toHaveAttribute('data-grdc-tab', selectedTab);
+  await expect(page.getByRole('tab', { name: 'Threads', exact: true })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('grdc_release_notes_seen'))).toBe(notes.announcementVersion);
 
   await gotoPRPage(page, { unreadReleaseNotes: true });
@@ -170,14 +171,36 @@ test('a fresh installation shows only the unread dot', async ({ page }) => {
   await expect(page.getByRole('button', { name: "What's new", exact: true })).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('collapsed sidebar keeps the notice unread until opened explicitly', async ({ page }) => {
+test('opening What\'s new from the collapsed sidebar expands it only until the notes are closed', async ({ page }) => {
   await setup(page, { collapsed: true });
+  const sidebar = page.locator('.grdc-sidebar');
+  const savedCollapse = () => page.evaluate(() => localStorage.getItem('grdc_sidebar_collapsed'));
+  await expect(page.getByRole('region', { name: "What's new", includeHidden: true })).toBeHidden();
+  await page.getByRole('button', { name: "What's new — unread" }).click();
   const panel = page.getByRole('region', { name: "What's new", includeHidden: true });
-  await expect(panel).toBeHidden();
-  const button = page.getByRole('button', { name: "What's new — unread" });
-  await button.click();
   await expect(panel).toBeVisible();
-  await expect(page.locator('.grdc-sidebar')).not.toHaveClass(/grdc-sidebar-collapsed/);
+  expect(await savedCollapse()).toBe('1');
+
+  // Changing the filter rebuilds the sidebar without ending this preview.
+  await page.getByRole('button', { name: /^View options/ }).click();
+  await page.getByRole('checkbox', { name: 'Show resolved comments' }).uncheck();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeVisible();
+
+  await panel.getByRole('button', { name: "Close What's new" }).click();
+  await expect(panel).toBeHidden();
+  await expect(sidebar).toHaveClass(/grdc-sidebar-collapsed/);
+  await expect(page.getByRole('button', { name: "What's new", exact: true })).toBeFocused();
+  expect(await savedCollapse()).toBe('1');
+});
+
+test('a tab shortcut still expands the sidebar after opening What\'s new from collapsed', async ({ page }) => {
+  await setup(page, { collapsed: true });
+  const panel = await openReleaseNotes(page);
+  await page.keyboard.press('2');
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole('tab', { name: 'Threads', exact: true })).toHaveAttribute('aria-selected', 'true');
+  expect(await page.evaluate(() => localStorage.getItem('grdc_sidebar_collapsed'))).toBe('0');
 });
 
 test('opening What\'s new keeps an active draft', async ({ page }) => {
@@ -201,6 +224,8 @@ test('the Show What\'s new setting hides the help control without marking notes 
   await setup(other);
   const help = page.locator('.grdc-sidebar-release-notes');
   const panel = await openReleaseNotes(page);
+  await other.locator('.grdc-sidebar-collapse').click();
+  const otherPanel = await openReleaseNotes(other);
   await page.evaluate(() => localStorage.removeItem('grdc_release_notes_seen'));
   await page.getByRole('button', { name: /^View options/ }).click();
   const menu = page.getByRole('dialog', { name: 'View options', exact: true });
@@ -213,6 +238,8 @@ test('the Show What\'s new setting hides the help control without marking notes 
   await expect(panel).toBeHidden();
   await expect(restore).toBeEnabled();
   await expect(other.locator('.grdc-sidebar-release-notes')).toBeHidden();
+  await expect(otherPanel).toBeHidden();
+  await expect(other.locator('.grdc-sidebar')).toHaveClass(/grdc-sidebar-collapsed/);
 
   await gotoPRPage(page, { unreadReleaseNotes: true });
   await injectExtension(page);

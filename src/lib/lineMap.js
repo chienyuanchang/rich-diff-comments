@@ -117,6 +117,93 @@
     return fallback;
   }
 
+  function sourceHasAdoToc(sourceLines) {
+    if (!Array.isArray(sourceLines)) return false;
+    let openFence = '';
+    const fencePattern = /^\s*(`{3,}|~{3,})/;
+    for (const rawLine of sourceLines) {
+      const line = String(rawLine);
+      const fence = fencePattern.exec(line);
+      if (openFence) {
+        if (fence && fence[1][0] === openFence[0] && fence[1].length >= openFence.length) {
+          openFence = '';
+        }
+        continue;
+      }
+      if (fence) {
+        openFence = fence[1];
+        continue;
+      }
+      if (line.includes('[[_TOC_]]')) return true;
+    }
+    return false;
+  }
+
+  // ADO expands this source marker into heading links that have no source
+  // lines of their own; mapping those list items by fallback line shifts
+  // changed-block highlights onto the generated navigation.
+  function generatedTocItems(root, sourceLines, cleanRenderedText) {
+    if (!sourceHasAdoToc(sourceLines)) {
+      return new Set();
+    }
+
+    const headingsById = new Map();
+    root.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((heading) => {
+      if (heading.id) {
+        headingsById.set(heading.id, heading);
+        const permalink = heading.querySelector('.shareHeaderAnchor[href]');
+        const permalinkHref = permalink && permalink.getAttribute('href');
+        if (permalinkHref && permalinkHref.includes('#')) {
+          headingsById.set(permalinkHref.slice(permalinkHref.lastIndexOf('#') + 1), heading);
+        }
+      }
+    });
+    if (headingsById.size === 0) return new Set();
+
+    const normalize = typeof cleanRenderedText === 'function'
+      ? cleanRenderedText
+      : (text) => String(text || '').replace(/\s+/g, ' ').trim();
+
+    function matchesHeadingLink(item) {
+      const clone = item.cloneNode(true);
+      clone.querySelectorAll('ul, ol').forEach((nested) => nested.remove());
+      const anchors = clone.querySelectorAll('a[href]');
+      if (anchors.length !== 1) return false;
+
+      const anchor = anchors[0];
+      const href = anchor.getAttribute('href') || '';
+      const fragment = href.slice(href.lastIndexOf('#') + 1);
+      if (!fragment) return false;
+
+      let decodedFragment = fragment;
+      try {
+        decodedFragment = decodeURIComponent(fragment);
+      } catch (_) {
+        // Keep the original fragment when a host emits a non-URI-encoded ID.
+      }
+      const heading = headingsById.get(fragment) || headingsById.get(decodedFragment);
+      if (!heading) return false;
+
+      const headingClone = heading.cloneNode(true);
+      headingClone.querySelectorAll('.shareHeaderAnchor').forEach((link) => link.remove());
+      return normalize(anchor.textContent) === normalize(headingClone.textContent);
+    }
+
+    const candidates = Array.from(root.querySelectorAll('ul, ol'))
+      .map((list) => Array.from(list.children)
+        .filter((child) => child.tagName === 'LI'))
+      .filter((items) => items.length > 0 && items.every(matchesHeadingLink))
+      .sort((a, b) => b.length - a.length);
+    if (candidates.length === 0) return new Set();
+
+    const generatedItems = new Set();
+    candidates[0].forEach((item) => {
+      generatedItems.add(item);
+      item.querySelectorAll('li').forEach((nested) => generatedItems.add(nested));
+    });
+    return generatedItems;
+  }
+
   // ── The matching loop ─────────────────────────────────────────────────
 
   /**
@@ -183,6 +270,7 @@
     }
 
     const blocks = richDiff.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, tr, pre');
+    const tocItems = generatedTocItems(richDiff, sourceLines, cleanRenderedText);
 
     let fallbackLine = 1;
     // `lastOffset` starts at -1 (not 0) so that the very first block's
@@ -218,6 +306,7 @@
     blocks.forEach((block) => {
       if (isDiagramBlock(block)) return;
       if (isInDeletedBlock(block)) return;
+      if (tocItems.has(block)) return;
       // Frontmatter handling: top-level YAML rows get mapped to their
       // source line. Nested rows / inner blocks are skipped (and crucially
       // do NOT advance `lastOffset`) so their text can't poison the body

@@ -234,13 +234,6 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
   - **ADO:** — No corresponding action was present in the captured native toolbar.
   - Do not infer moderation permission from ordinary comment ownership or substitute Delete for Hide.
 
-- [ ] **P2 — Reply and resolve from an inline conversation**
-  - **Outcome:** reviewers can resolve without replying, reply without changing the thread state, or post a reply and resolve in one action.
-  - **GitHub:** 📋 Combined action planned; inline Reply and Resolve already ship.
-  - **ADO:** 📋 Combined action planned; inline Reply and Resolve already ship.
-  - **Acceptance:** keep standalone **Resolve** in the existing unresolved conversation's footer when the reply editor is closed. In the open editor, make **Reply** the primary action and **Reply and resolve** a secondary action for unresolved threads when both actions are permitted. Require nonblank text to submit either. Keep the existing reopen action for resolved threads. No changes to the new-comment editor or Threads sidebar controls.
-  - **Failure handling:** reuse the verified [GitHub reply and resolve paths](./github/DEV_NOTES.md#reply--resolve-endpoints-both-verified) and [ADO thread actions](./ado/ADO_DEV_NOTES.md#thread--comment-shape). Post first and only resolve after posting succeeds. If posting fails, preserve the draft and leave the thread unresolved. If only resolution fails, show that the reply was posted and let the reviewer retry resolution without reposting.
-
 - [ ] **P2 — Quick reply from a sidebar thread card**
   - **GitHub:** 📋 Planned.
   - **ADO:** 📋 Planned.
@@ -284,10 +277,9 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
 
 - [ ] **P2 — Make new features discoverable after an update**
   - **Outcome:** reviewers discover notable new features after an automatic update and can revisit recent release details later.
-  - **GitHub:** ✅ Announcements and history in GitHub v1.16.0; 📋 replace automatic opening with a red unread dot and add a **Show What's new** setting.
-  - **ADO:** 📋 Parity candidate; version not yet decided. Use ADO's own changelog and independent feature-announcement version. Do not add an opt-out before What's new is available.
-  - **Acceptance:** show a red unread dot on the sidebar **?** button when a feature announcement is unread. Never open the panel automatically, including on first install. Clicking **?** opens the changelog and clears the indicator; **×** closes it. Show the complete changelog for up to the latest five releases, newest first, including bug-fix-only releases without triggering a new unread dot. Sync unread state across open tabs on the same origin and browser profile. Preserve the selected tab and drafts, and bundle the notes locally without external requests or new permissions.
-  - **Setting:** add a checked-by-default **Show What's new** checkbox under **View options**. Unchecking it hides the sidebar **?** button and its unread dot and closes the panel if open. Save the choice across visits and sync it across open tabs on the same origin. Checking it again restores the button and any unread dot without opening the panel or marking an announcement as read.
+  - **GitHub:** ✅ GitHub v1.16.0.
+  - **ADO:** 📋 Parity candidate; version not yet decided. Use ADO's own changelog and independent feature-announcement version.
+  - **Acceptance:** after a feature release, offer the changelog in the sidebar and an unread indicator on a separate help control; opening it clears the indicator, and an × closes it. Show the complete changelog for up to the latest five releases, newest first, including bug-fix-only releases without generating an extra announcement for them. Sync the unread state across open tabs on the same origin and browser profile. Avoid opening it over a collapsed sidebar or an active comment draft, and preserve the selected tab and drafts. Bundle the target's notes locally without external requests or new permissions. Fresh installations may also show the latest announcement once.
 
 - [ ] **P2 — Keep sidebar list position while resizing**
   - **Outcome:** resizing the sidebar does not unexpectedly move the reviewer's place in Changes, Threads, or Outline.

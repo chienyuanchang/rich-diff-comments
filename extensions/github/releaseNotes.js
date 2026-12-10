@@ -3,7 +3,7 @@
 
   // Bug-fix releases still appear in the changelog, but do not advance this marker.
   const notes = {
-    announcementVersion: '1.16.0',
+    announcementVersion: '1.17.0',
   };
 
   if (typeof module === 'object' && module.exports) module.exports = notes;

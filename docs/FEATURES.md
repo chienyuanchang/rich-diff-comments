@@ -45,12 +45,12 @@ Priority applies to the shared user outcome:
 
 The targets version and release independently. These lists summarize the intended scope of each next release; the detailed shared outcomes and per-target statuses remain defined once in the roadmap sections below.
 
-### GitHub v1.16.0
+### GitHub v1.17.0
 
-Release preparations are in [PR #23](https://github.com/chienyuanchang/rich-diff-comments/pull/23). Implementation, automated tests, live-PR verification, preflight, and package verification are complete. Chrome and Edge store submissions are separate.
+Both features were implemented in [PR #27](https://github.com/chienyuanchang/rich-diff-comments/pull/27). Chrome and Edge store submissions are separate.
 
-- [x] **Listen to changes** — offer optional read-aloud playback, voice and speed settings, and opt-in online voices with a privacy notice.
-- [x] **Make new features discoverable after an update** — show an unread indicator and dismissible changelog for the latest five releases.
+- [x] **Reply and resolve from an inline conversation** — post a reply and resolve the thread in one action while keeping standalone Reply and Resolve.
+- [x] **Make new features discoverable after an update** — show an unread dot instead of opening What's new automatically, preserve the collapsed layout after reading, and let reviewers hide the help button in View options.
 
 ### GitHub — future releases
 
@@ -236,7 +236,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
 
 - [ ] **P2 — Reply and resolve from an inline conversation**
   - **Outcome:** reviewers can resolve without replying, reply without changing the thread state, or post a reply and resolve in one action.
-  - **GitHub:** ✅ Implemented; version assigned at release.
+  - **GitHub:** ✅ GitHub v1.17.0.
   - **ADO:** 📋 Combined action planned; inline Reply and Resolve already ship.
   - **Acceptance:** keep standalone **Resolve** in the existing unresolved conversation's footer when the reply editor is closed. In the open editor, make **Reply** the primary action and **Reply and resolve** a secondary action for unresolved threads when both actions are permitted. Require nonblank text to submit either. Keep the existing reopen action for resolved threads. No changes to the new-comment editor or Threads sidebar controls.
   - **Failure handling:** reuse the verified [GitHub reply and resolve paths](./github/DEV_NOTES.md#reply--resolve-endpoints-both-verified) and [ADO thread actions](./ado/ADO_DEV_NOTES.md#thread--comment-shape). Post first and only resolve after posting succeeds. If posting fails, preserve the draft and leave the thread unresolved. If only resolution fails, show that the reply was posted and let the reviewer retry resolution without reposting.
@@ -284,10 +284,11 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
 
 - [ ] **P2 — Make new features discoverable after an update**
   - **Outcome:** reviewers discover notable new features after an automatic update and can revisit recent release details later.
-  - **GitHub:** ✅ Announcements and history in GitHub v1.16.0; ✅ unread dot without automatic opening and the **Show What's new** setting implemented, version assigned at release.
+  - **GitHub:** ✅ GitHub v1.16.0 introduced announcements and history; ✅ GitHub v1.17.0 replaces automatic opening with an unread dot and adds **Show What's new**.
   - **ADO:** 📋 Parity candidate; version not yet decided. Use ADO's own changelog and independent feature-announcement version. Do not add an opt-out before What's new is available.
   - **Acceptance:** show a red unread dot on the sidebar **?** button when a feature announcement is unread. Never open the panel automatically, including on first install. Clicking **?** opens the changelog and clears the indicator; **×** closes it. Show the complete changelog for up to the latest five releases, newest first, including bug-fix-only releases without triggering a new unread dot. Sync unread state across open tabs on the same origin and browser profile. Preserve the selected tab and drafts, and bundle the notes locally without external requests or new permissions.
-  - **Setting:** add a checked-by-default **Show What's new** checkbox under **View options**. Unchecking it hides the sidebar **?** button and its unread dot and closes the panel if open. Save the choice across visits and sync it across open tabs on the same origin. Checking it again restores the button and any unread dot without opening the panel or marking an announcement as read.
+  - **Setting:** add a checked-by-default **Show What's new** checkbox under **View options**. Unchecking it hides the sidebar **?** button and its unread dot and closes the panel if open; the toolbar narrows to fit unless the reviewer has resized it wider. Save the choice across visits and sync it across open tabs on the same origin. Checking it again restores the button and any unread dot without opening the panel or marking an announcement as read.
+  - **Sidebar layout:** Opening **?** from a collapsed sidebar temporarily expands it. Closing with **×** or hiding the notes in View options restores the collapsed layout without changing the saved preference. If the sidebar was already expanded, it stays expanded.
 
 - [ ] **P2 — Keep sidebar list position while resizing**
   - **Outcome:** resizing the sidebar does not unexpectedly move the reviewer's place in Changes, Threads, or Outline.

@@ -67,7 +67,9 @@ v1.15.0 (2026-11-24)
 
 —
 
-GitHub's "Files changed" rich-diff renders Markdown beautifully — design docs, dev plans, READMEs — but provides no way to click on a paragraph and leave a review comment (using Azure DevOps? Try our companion extension: https://chromewebstore.google.com/detail/markdown-pr-comments-for/habbfnkhgmnkhlbakjlnapadamjijbdh). You have to flip back to source-diff mode to comment, then back again to see how it renders. This extension closes that gap.
+GitHub's "Files changed" rich diff renders Markdown beautifully — design docs, dev plans, READMEs — but doesn't let you leave review comments directly on the rendered content. You have to switch to source diff to comment, then switch back to see how it looks. This extension lets you read, comment, and reply without leaving rich diff.
+
+Reviewing pull requests in Azure DevOps instead? Try our companion extension: https://chromewebstore.google.com/detail/markdown-pr-comments-for/habbfnkhgmnkhlbakjlnapadamjijbdh
 
 What it does:
 

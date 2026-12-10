@@ -51,7 +51,9 @@ v1.2.0 (2026-09-17)
 
 —
 
-Azure DevOps Preview makes Markdown design documents, plans, READMEs, and ADRs easy to read—but reviewing them still means switching back to source diff to find the right line and conversation (using GitHub? Try our companion extension: https://microsoftedge.microsoft.com/addons/detail/agomibenjlnikaldoddminkjbokfocgb). This extension turns Preview into a complete rendered-document review surface.
+Azure DevOps Preview makes Markdown design documents, plans, READMEs, and ADRs easy to read—but reviewers still have to switch to source diff to find the right line and conversation. This extension turns Preview into a complete rendered-document review surface, so you can read, comment, and reply without leaving Preview.
+
+Reviewing pull requests on GitHub instead? Try our companion extension: https://microsoftedge.microsoft.com/addons/detail/agomibenjlnikaldoddminkjbokfocgb
 
 What it does:
 

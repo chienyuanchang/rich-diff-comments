@@ -3204,6 +3204,39 @@
     // Thread actions (reply + resolve toggle)
     const actions = document.createElement('div');
     actions.className = 'grdc-thread-actions';
+    // Mutable so Resolve→Unresolve→Resolve and Reply and resolve all see the
+    // live state. (Capturing `isResolved` once leaks the stale initial value
+    // into later clicks → 401 "already resolved".)
+    let currentResolved = isResolved;
+    let resolveBtn = null;
+    const markResolved = (resolved) => {
+      // Drop cached route data so a re-init reflects the new resolved state.
+      invalidateRouteData();
+      currentResolved = resolved;
+      comments.forEach((comment) => { comment.isResolved = resolved; });
+      thread.classList.toggle('grdc-thread-resolved', resolved);
+      // Refresh the badge label so the "✓ resolved" tag appears /
+      // disappears in sync with the class toggle. Without this, the
+      // text built at initial render stays stale across toggles.
+      const labelEl = badge.querySelector('.grdc-thread-label');
+      if (labelEl) {
+        const bits = [];
+        if (resolved) bits.push('✓ resolved');
+        if (isOutdated) bits.push('outdated');
+        const newStateLabel = bits.length ? ` · ${bits.join(' · ')}` : '';
+        labelEl.textContent = `${comments.length} comment${comments.length > 1 ? 's' : ''}${lineLabel}${newStateLabel}`;
+      }
+      // Collapse the thread body when resolving (matches initial-render
+      // behavior where resolved threads start collapsed), expand on
+      // unresolve so the user can see what they're un-resolving.
+      if (body) body.style.display = resolved ? 'none' : 'block';
+      thread.classList.toggle('grdc-thread-collapsed', resolved);
+      if (resolveBtn && !resolveBtn.disabled) resolveBtn.textContent = resolved ? 'Unresolve' : 'Resolve';
+      actions.querySelectorAll('.grdc-reply-resolve').forEach((button) => { button.hidden = resolved; });
+      // Refresh the sidebar so the card's "resolved" tag + filter
+      // visibility (Unresolved-only) react to the toggle.
+      buildThreadsSidebar();
+    };
 
     if (canReply && headDbId) {
       const replyBtn = document.createElement('button');
@@ -3215,13 +3248,18 @@
         box.className = 'grdc-reply-box';
 
         let submitBtn;       // forward decl for use in submit handler
+        let resolveSubmitBtn;
         let editor;          // forward decl
 
-        const submit = async () => {
+        const submit = async (resolveAfter = false) => {
           const text = editor.textarea.value.trim();
           if (!text) return;
+          const activeBtn = resolveAfter ? resolveSubmitBtn : submitBtn;
+          const activeLabel = activeBtn.textContent;
           submitBtn.disabled = true;
-          submitBtn.textContent = 'Posting...';
+          if (resolveSubmitBtn) resolveSubmitBtn.disabled = true;
+          activeBtn.textContent = 'Posting...';
+          box.querySelectorAll('.grdc-error').forEach((err) => err.remove());
           const result = await postReply(threadId, headDbId, text);
           if (result.ok) {
             // Invalidate route-data cache: GitHub's own React UI optimistically
@@ -3253,24 +3291,41 @@
               });
             }
             box.remove();
-            buildThreadsSidebar();
+            if (!resolveAfter) {
+              buildThreadsSidebar();
+              return;
+            }
+            // Post first, then resolve: a failed resolve must not lose or repost the reply.
+            const resolved = currentResolved ? { ok: true } : await setThreadResolved(threadId, true);
+            if (resolved.ok) {
+              if (!currentResolved) markResolved(true);
+            } else {
+              buildThreadsSidebar();
+              const err = document.createElement('div');
+              err.className = 'grdc-error';
+              err.setAttribute('role', 'alert');
+              err.textContent = `✓ Reply posted, but the thread could not be resolved: ${resolved.error}. Use Resolve to try again.`;
+              actions.appendChild(err);
+            }
           } else {
             const err = document.createElement('div');
             err.className = 'grdc-error';
             err.textContent = `✗ ${result.error}`;
             box.appendChild(err);
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Reply';
+            if (resolveSubmitBtn) resolveSubmitBtn.disabled = false;
+            activeBtn.textContent = activeLabel;
           }
         };
 
-        editor = buildEditor({ placeholder: 'Write a reply...', minRows: 2, onSubmit: submit });
+        editor = buildEditor({ placeholder: 'Write a reply...', minRows: 2, onSubmit: () => submit(false) });
         box.appendChild(editor.root);
 
         const replyActions = document.createElement('div');
         replyActions.className = 'grdc-comment-actions';
         replyActions.innerHTML = `
           <button class="grdc-btn grdc-btn-cancel grdc-reply-cancel">Cancel</button>
+          ${canResolve ? '<button class="grdc-btn grdc-btn-cancel grdc-reply-resolve">Reply and resolve</button>' : ''}
           <button class="grdc-btn grdc-btn-primary grdc-reply-submit" title="Ctrl/⌘ + Enter">Reply</button>
         `;
         box.appendChild(replyActions);
@@ -3278,19 +3333,20 @@
         actions.appendChild(box);
 
         submitBtn = box.querySelector('.grdc-reply-submit');
+        resolveSubmitBtn = box.querySelector('.grdc-reply-resolve');
         box.querySelector('.grdc-reply-cancel').addEventListener('click', () => box.remove());
-        submitBtn.addEventListener('click', submit);
+        submitBtn.addEventListener('click', () => submit(false));
+        if (resolveSubmitBtn) {
+          resolveSubmitBtn.hidden = currentResolved;
+          resolveSubmitBtn.addEventListener('click', () => submit(true));
+        }
         editor.focus();
       });
       actions.appendChild(replyBtn);
     }
 
     if (canResolve) {
-      // Track current state in a mutable cell so clicking Resolve→Unresolve→Resolve
-      // toggles the action correctly. (Capturing `isResolved` once leaks the stale
-      // initial value into every subsequent click → 401 "already resolved".)
-      let currentResolved = isResolved;
-      const resolveBtn = document.createElement('button');
+      resolveBtn = document.createElement('button');
       resolveBtn.className = 'grdc-btn grdc-btn-cancel';
       resolveBtn.textContent = currentResolved ? 'Unresolve' : 'Resolve';
       resolveBtn.addEventListener('click', async () => {
@@ -3299,32 +3355,8 @@
         resolveBtn.textContent = '...';
         const result = await setThreadResolved(threadId, !currentResolved);
         if (result.ok) {
-          // Drop cached route data so a re-init reflects the new resolved state.
-          invalidateRouteData();
-          currentResolved = !currentResolved;
-          comments.forEach((comment) => { comment.isResolved = currentResolved; });
+          markResolved(!currentResolved);
           resolveBtn.textContent = '✓';
-          // Update visual state immediately
-          thread.classList.toggle('grdc-thread-resolved', currentResolved);
-          // Refresh the badge label so the "✓ resolved" tag appears /
-          // disappears in sync with the class toggle. Without this, the
-          // text built at initial render stays stale across toggles.
-          const labelEl = badge.querySelector('.grdc-thread-label');
-          if (labelEl) {
-            const bits = [];
-            if (currentResolved) bits.push('✓ resolved');
-            if (isOutdated) bits.push('outdated');
-            const newStateLabel = bits.length ? ` · ${bits.join(' · ')}` : '';
-            labelEl.textContent = `${comments.length} comment${comments.length > 1 ? 's' : ''}${lineLabel}${newStateLabel}`;
-          }
-          // Collapse the thread body when resolving (matches initial-render
-          // behavior where resolved threads start collapsed), expand on
-          // unresolve so the user can see what they're un-resolving.
-          if (body) body.style.display = currentResolved ? 'none' : 'block';
-          thread.classList.toggle('grdc-thread-collapsed', currentResolved);
-          // Refresh the sidebar so the card's "resolved" tag + filter
-          // visibility (Unresolved-only) react to the toggle.
-          buildThreadsSidebar();
           setTimeout(() => {
             resolveBtn.textContent = currentResolved ? 'Unresolve' : 'Resolve';
             resolveBtn.disabled = false;
@@ -3509,9 +3541,29 @@
   // render (e.g. during initial paint before content settles) can't poison
   // localStorage with a tiny size that the next page load would honor.
   const SIDEBAR_MIN_WIDTH = 462;
+  // Width with What's new hidden; the narrowest valid saved size.
+  const SIDEBAR_COMPACT_MIN_WIDTH = 434;
   const SIDEBAR_MIN_HEIGHT = 120;
   const SIDEBAR_TAB_KEY = 'grdc_sidebar_tab';
   const RELEASE_NOTES_SEEN_KEY = 'grdc_release_notes_seen';
+  const SHOW_RELEASE_NOTES_KEY = 'grdc_show_release_notes';
+
+  function releaseNotesEnabled() {
+    try {
+      return localStorage.getItem(SHOW_RELEASE_NOTES_KEY) !== '0';
+    } catch (_) {
+      return true;
+    }
+  }
+
+  // Hiding only removes the help control; it never marks an announcement read.
+  function applyReleaseNotesVisibility(sidebar, show) {
+    sidebar.querySelector('.grdc-show-release-notes').checked = show;
+    sidebar.querySelector('.grdc-sidebar-release-notes').hidden = !show;
+    sidebar.classList.toggle('grdc-release-notes-off', !show);
+    if (!show) showReleaseNotes(sidebar, false);
+    fitSidebarToHeader(sidebar);
+  }
 
   function syncReleaseNotesIndicator(sidebar) {
     const button = sidebar.querySelector('.grdc-sidebar-release-notes');
@@ -3544,7 +3596,7 @@
     syncReleaseNotesIndicator(sidebar);
   }
 
-  function setupReleaseNotes(sidebar, collapsed) {
+  function setupReleaseNotes(sidebar) {
     const notes = window.GRDC_RELEASE_NOTES;
     const history = sidebar.querySelector('.grdc-release-notes-history');
     try {
@@ -3588,18 +3640,29 @@
       showReleaseNotes(sidebar, false);
       button.focus();
     });
-    const unread = syncReleaseNotesIndicator(sidebar);
-    const editing = document.querySelector('.grdc-editor-textarea') ||
-      document.activeElement?.matches('textarea, [contenteditable="true"]') ||
-      Array.from(document.querySelectorAll('textarea:not([readonly]):not([disabled])'))
-        .some((textarea) => textarea.value.trim());
-    if (unread && !collapsed && !editing) showReleaseNotes(sidebar, true);
+    sidebar.querySelector('.grdc-show-release-notes').addEventListener('change', (event) => {
+      try {
+        localStorage.setItem(SHOW_RELEASE_NOTES_KEY, event.target.checked ? '1' : '0');
+      } catch (error) {
+        console.warn("[GRDC] Could not save What's new preference:", error);
+      }
+      applyReleaseNotesVisibility(sidebar, event.target.checked);
+      syncViewOptions(sidebar);
+    });
+    syncReleaseNotesIndicator(sidebar);
+    applyReleaseNotesVisibility(sidebar, releaseNotesEnabled());
   }
 
   window.addEventListener('storage', (event) => {
-    if (event.key !== RELEASE_NOTES_SEEN_KEY) return;
+    if (event.key !== RELEASE_NOTES_SEEN_KEY && event.key !== SHOW_RELEASE_NOTES_KEY) return;
     const sidebar = document.querySelector('.grdc-sidebar');
-    if (sidebar) syncReleaseNotesIndicator(sidebar);
+    if (!sidebar) return;
+    if (event.key === RELEASE_NOTES_SEEN_KEY) {
+      syncReleaseNotesIndicator(sidebar);
+    } else {
+      applyReleaseNotesVisibility(sidebar, event.newValue !== '0');
+      syncViewOptions(sidebar);
+    }
   });
 
   function syncViewOptions(sidebar) {
@@ -3616,8 +3679,10 @@
     const listenOnline = sidebar.querySelector('.grdc-listen-online');
     sidebar.classList.toggle('grdc-listen-on', listenEnabled.checked);
     fitSidebarToHeader(sidebar);
+    const releaseNotes = sidebar.querySelector('.grdc-show-release-notes');
     sidebar.querySelector('.grdc-restore-defaults').disabled =
-      removed.checked && resolved.checked && !autoRender.checked && !listenEnabled.checked && !listenOnline.checked;
+      removed.checked && resolved.checked && !autoRender.checked && !listenEnabled.checked && !listenOnline.checked &&
+      releaseNotes.checked;
   }
   let sidebarCurrentIdx = 0;
   // Per-block index for the "prev/next change" feature — separate from
@@ -3823,8 +3888,9 @@
       const raw = localStorage.getItem(SIDEBAR_SIZE_KEY);
       if (raw) {
         const { width, height } = JSON.parse(raw);
-        const clamped = window.GRDC.clampSize(width, height, SIDEBAR_MIN_WIDTH, SIDEBAR_MIN_HEIGHT);
-        if (clamped.width != null) sidebar.style.width = `${clamped.width}px`;
+        const clamped = window.GRDC.clampSize(width, height, SIDEBAR_COMPACT_MIN_WIDTH, SIDEBAR_MIN_HEIGHT);
+        // Default widths follow CSS so optional header buttons can grow or shrink the bar.
+        if (clamped.width != null && clamped.width > SIDEBAR_MIN_WIDTH) sidebar.style.width = `${clamped.width}px`;
         if (clamped.height != null) sidebar.style.height = `${clamped.height}px`;
       }
     } catch (_) {}
@@ -4033,7 +4099,7 @@
           const h = sidebar.offsetHeight;
           // Don't persist obviously-bogus sizes. Anything below the CSS
           // min-* is a transient render glitch, not a user resize.
-          const clamped = window.GRDC.clampSize(intendedWidth, h, SIDEBAR_MIN_WIDTH, SIDEBAR_MIN_HEIGHT);
+          const clamped = window.GRDC.clampSize(intendedWidth, h, SIDEBAR_COMPACT_MIN_WIDTH, SIDEBAR_MIN_HEIGHT);
           if (clamped.width == null || clamped.height == null) return;
           localStorage.setItem(SIDEBAR_SIZE_KEY, JSON.stringify({
             width: clamped.width,
@@ -4292,6 +4358,7 @@
           </fieldset>
           <fieldset><legend>Behavior</legend>
             <label><input type="checkbox" class="grdc-auto-render"> Render Markdown when selected</label>
+            <label><input type="checkbox" class="grdc-show-release-notes" checked> Show What's new</label>
           </fieldset>
           <fieldset class="grdc-listen-option"><legend>Listening</legend>
             <label><input type="checkbox" class="grdc-listen-enabled"> Enable Listening</label>
@@ -4333,7 +4400,7 @@
         </div>
       `;
       document.body.appendChild(sidebar);
-      setupReleaseNotes(sidebar, collapsed);
+      setupReleaseNotes(sidebar);
 
       const headerEl = sidebar.querySelector('.grdc-sidebar-header');
       attachSidebarDrag(sidebar, headerEl);
@@ -4390,6 +4457,7 @@
           ['.grdc-listen-online', false],
           ['.grdc-show-removed', true],
           ['.grdc-show-resolved', true],
+          ['.grdc-show-release-notes', true],
         ]) {
           const input = sidebar.querySelector(selector);
           if (input.checked === checked) continue;

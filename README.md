@@ -33,7 +33,8 @@ GitHub rich diff and Azure DevOps Preview render Markdown beautifully, but neith
 
 ### GitHub-specific features
 
-- **What's new:** discover feature updates in a dismissible sidebar changelog. An unread indicator appears on the help button; open it to clear the indicator and browse the complete notes for the latest five releases. A fresh installation may show it once.
+- **What's new:** a red dot on the sidebar's help button marks unread feature updates; the notes never open by themselves. Open it to clear the dot and browse the complete notes for the latest five releases. Turn off **Show What's new** in View options to hide the help button.
+- **Reply and resolve:** post a reply and resolve the conversation in one step from the inline reply box.
 - **Start rendered review across the pull request:** render every changed Markdown file as rich diff in one sweep when GitHub's PR mode can retain them; optimized large PRs receive one-file-at-a-time guidance.
 - **View options:** use the sidebar's gear to show or hide removed content and resolved comments independently. An indicator shows when content is hidden. You can also opt in to automatically rendering a Markdown file selected from the file tree or Jump to file. This applies on the first selection and later selections unless you manually switch that file to source diff. Later selections keep it in source while you stay on the same pull request's Files changed page. Your source choice resets when you leave Files changed, reload, or switch pull requests, while the auto-render setting stays saved. Restore defaults resets the options.
 - **Rich-diff integration:** preserve GitHub's added/removed rendering, expose outdated-thread state and author-association badges, and keep heading anchor links working in rendered Markdown.

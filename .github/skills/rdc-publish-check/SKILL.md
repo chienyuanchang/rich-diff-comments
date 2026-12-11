@@ -1,21 +1,22 @@
 ---
-description: Pre-publish audit and packaging for the separate GitHub and Azure DevOps Markdown PR Comments extensions. Use when preparing a target for Chrome Web Store or Microsoft Edge Add-ons submission—audits policy-sensitive permissions, files, versions, and packages a collision-safe release zip.
+description: Pre-publish audit, packaging, and release workflow for Markdown PR Comments. Use for Chrome Web Store or Microsoft Edge Add-ons (GitHub or Azure DevOps), Firefox AMO (GitHub desktop only), and GitHub Releases.
 ---
 
 # Pre-publish check & package the extension
 
-This skill prepares either **Markdown PR — Markdown PR Comments for GitHub** or **Markdown PR — Azure DevOps PR Comments** for submission to the Chrome Web Store and / or Microsoft Edge Add-ons. Always keep the targets separate: manifests, privacy policies, changelogs, zips, release folders, store listings, and git tags are target-specific.
+This skill prepares **Markdown PR — Markdown PR Comments for GitHub** and **Markdown PR — Azure DevOps PR Comments** for Chrome Web Store and Microsoft Edge Add-ons. The GitHub extension also has a [separate Firefox desktop AMO package](#firefox-amo-workflow-github-desktop-only) built from the same source. Keep GitHub and Azure DevOps targets separate, and never swap the Chrome/Edge and Firefox ZIPs.
 
 ## When to use
 
 - The user says "package the extension", "build the zip", "prepare 1.0.X for submission", "check before publishing", "pre-publish audit", or similar.
+- When preparing an AMO submission, including the matching source archive, or publishing to GitHub Releases.
 - After bumping `manifest.json` `"version"`.
 - After a Chrome Web Store rejection — to catch the same class of issue before resubmitting.
 
 ## When NOT to use
 
 - For changes that don't ship (docs, tests, refactors with no manifest impact).
-- For Edge-only listing edits that don't change the package zip (description, screenshots, markets). Those don't require a new build.
+- For listing-only edits that don't change the package ZIP (description, screenshots, markets). Those don't require a new build.
 
 ## Background
 
@@ -33,7 +34,7 @@ For every GitHub release, update `CHANGELOG.md`; GitHub dev-sync bundles it for 
 >
 > - [CHANGELOG.md](../../../CHANGELOG.md) for GitHub or [CHANGELOG_ADO.md](../../../CHANGELOG_ADO.md) for Azure DevOps (the target's source of truth)
 > - The `🆕 What's new in v...` lead block at the top of the Description in the target's Chrome and Edge submission templates
-> - The `## What's new in this version` section at the bottom of each submission template
+> - The `## What's new in this version` section in the Chrome and Edge templates, and **Version notes** in the AMO template
 > - Any new-feature mention in [README.md](../../../README.md)
 >
 > **Forbidden:** internal class names (`.prose-diff`, `.added`, `<ins>`), CSS variable names (`--fgColor-accent`), file or function names (`siblingAnchor`, `routeData.diffSummaries`), URL paths (`/changes`, `/files`), pixel measurements, JS API hints (`localStorage` keys, event listeners), DOM-shape detail ("2-column key/value table vs wide table"), specific source line numbers from a bug repro file, and "we did X via Y" implementation talk.
@@ -52,7 +53,7 @@ For every GitHub release, update `CHANGELOG.md`; GitHub dev-sync bundles it for 
 >
 > **When in doubt**: write the entry, then ask "would a non-developer Chrome extension user understand what changed for them?" If no, rewrite.
 
-## Workflow
+## Chrome / Edge and GitHub Releases workflow
 
 Before preflight, confirm that [docs/FEATURES.md](../../../docs/FEATURES.md) records the releasing target as `✅ GitHub vX.Y.Z` or `✅ ADO vX.Y.Z` for every capability shipping in the release. Update a target feature-notes page only when host-specific mechanics or constraints changed; priority and status never live there.
 
@@ -121,11 +122,11 @@ releases/
     └── rdc-ado-1.0.0.zip
 ```
 
-> **Submission copy is not emitted per release.** Titles, descriptions, justifications, reviewer notes, search terms, and the "What's new" block are maintained directly in two **canonical living docs** under `.github/skills/rdc-publish-check/templates/`. The git history of those two files is the audit trail for what was submitted when. See step 4.
+> **Submission copy is not emitted per release.** Maintain it in the canonical templates under `.github/skills/rdc-publish-check/templates/`. Their git history is the audit trail. See step 4 for Chrome/Edge and the [AMO workflow](#firefox-amo-workflow-github-desktop-only) for Firefox.
 
 ### 4. Update the canonical submission docs
 
-Each target has two submission docs:
+Each target has two Chrome/Edge submission docs:
 
 - GitHub: `CHROME_SUBMISSION.md` and `EDGE_SUBMISSION.md`.
 - Azure DevOps: `CHROME_SUBMISSION_ADO.md` and `EDGE_SUBMISSION_ADO.md`.
@@ -260,12 +261,29 @@ Follow [docs/PUBLISHING.md → Chrome Web Store: step-by-step](../../../docs/PUB
 
 Reviewer-notes templates are in [PUBLISHING.md → Notes for certification](../../../docs/PUBLISHING.md#notes-for-certification).
 
+## Firefox AMO workflow (GitHub desktop only)
+
+Use the [AMO submission template](templates/AMO_SUBMISSION.md) and [Firefox packaging guide](../../../docs/PUBLISHING.md#firefox-desktop-github-only). A first AMO submission can use the same manifest version as Chrome/Edge. For updates, use the existing AMO listing and keep the Gecko ID `markdown-pr-github@chienyuanchang`. A Firefox-only submission does not require republishing the Chrome/Edge ZIP or moving an existing GitHub release tag.
+
+1. **Check the declaration.** The Firefox staged manifest declares data transmission under `browser_specific_settings.gecko.data_collection_permissions`. Compare the declaration and [privacy policy](../../../PRIVACY.md) with the actual requests, including same-site requests to GitHub. No telemetry does not mean no transmission. Keep the optional online voice behavior and its disclosure separate: off by default, with a warning that playback through an online voice may send PR text to its provider. If behavior changes, recheck [Mozilla's consent guidance](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/) before packaging.
+2. **Build the add-on ZIP.** Run the GitHub target preflight from step 1 above. From the repository root with Windows PowerShell and [Mozilla `web-ext`](https://extensionworkshop.com/documentation/develop/getting-started-with-web-ext/) on `PATH`, run:
+
+   ```powershell
+   .\scripts\package.ps1 -Target github -Firefox
+   ```
+
+   This stages the Firefox manifest, runs `web-ext lint`, and builds `releases/firefox/<version>/rdc-firefox-<version>.zip` without changing the source manifest or the Chrome/Edge ZIP. `release-prep.ps1` is not used for Firefox. Run the ZIP verification from step 6 with `-Target github` on this package, and inspect the raw ZIP entries: `manifest.json` must be at the root and paths must use `/`, never `\`. Review lint warnings, especially dynamic HTML insertion; zero errors is not AMO approval.
+3. **Smoke test the exact ZIP.** In Firefox desktop 140+, open `about:debugging` → **This Firefox** → **Load Temporary Add-on**, and select the Firefox ZIP. On a test PR with Markdown changes, verify rich-diff commenting, preview, reply and resolve, and Listening with online voices off by default. A temporary install does not show the install-time consent prompt; use Mozilla's [permission testing steps](https://extensionworkshop.com/documentation/develop/test-permission-requests/#permission-requests-for-extension-installation) to test that separately.
+4. **Build and verify the source ZIP.** Select **Yes** on the AMO source question: `dev-sync.ps1` generates `changelogData.js` from `CHANGELOG.md`, and `package.ps1` generates the Firefox manifest. This is [custom preprocessing](https://extensionworkshop.com/documentation/publish/source-code-submission/#when-must-source-code-be-uploaded), even though the extension JavaScript is not minified. Save a separate `releases/firefox/<version>/rdc-firefox-<version>-source.zip` containing the exact unprocessed GitHub inputs (`extensions/github/` tracked files, `src/lib/`, `CHANGELOG.md`, `PRIVACY.md`, `LICENSE`), both build scripts, and a README. Exclude generated files, `node_modules`, credentials, and local-only files. Record Windows PowerShell, Node/npm, and the exact `web-ext` version; include the npm manifest and lockfile for the pinned build tool. The README must cover installation and the build command above. Extract the source archive into a clean directory, rebuild using the README, and compare the entry names and SHA-256 of every extracted file (including the manifest and changelog data) to the add-on ZIP. ZIP timestamps may differ. Do not substitute GitHub's automatic source download for the verified archive.
+5. **Prepare the listing and submit in AMO.** Open [AMO Developer Hub](https://addons.mozilla.org/developers/) and upload the add-on ZIP. Select **Firefox** only, not Android. Upload the source ZIP separately under **Upload source code**. Use `extensions/github/icons/icon-32.png` for the 32×32 listing icon and the template for the slug (≤30 characters), fields, full privacy policy, and version notes. Keep the description factually aligned with Chrome/Edge, but use AMO's separate **Version notes** instead of copying the three-version lead block. Include a reproducible test PR and test steps in the private reviewer notes; any test credentials belong only there. Submit only when authorized.
+6. **After approval.** Verify the public listing and signed install before adding the AMO link to the install docs. Keep GitHub Releases on the existing Chrome/Edge ZIP and checksum workflow; the unsigned Firefox ZIP is not a permanent install for end users.
+
 ## What this skill does NOT do
 
 - **It doesn't auto-bump the version.** Version bumps need a human decision (patch / minor / major). The user should edit `manifest.json` first, then run preflight.
 - **It doesn't update the target changelog.** Entries are user-facing prose; preflight only warns if the version row is missing.
-- **It doesn't upload to the stores.** Submission goes through the Chrome Web Store dashboard and Edge Partner Center — both require interactive sign-in.
-- **It doesn't check the listing copy** (description, screenshots) — those live in the dashboards, not the repo.
+- **It doesn't upload to the stores.** Submission goes through the Chrome Web Store dashboard, Edge Partner Center, or AMO Developer Hub with interactive sign-in.
+- **It doesn't check the live store listings.** Local templates don't automatically sync their copy or assets to the dashboards.
 
 ## Quick reference — what reviewers actually check
 

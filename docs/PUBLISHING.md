@@ -296,11 +296,23 @@ After release prep, verify the selected target package:
 
 Verification checks the packaged target identity and hosts, top-level manifest, declared scripts/styles/icons, privacy policy, and absence of development-only files.
 
+### Firefox desktop (GitHub only)
+
+With [Mozilla `web-ext`](https://extensionworkshop.com/documentation/develop/getting-started-with-web-ext/) on `PATH`, run:
+
+```powershell
+.\scripts\package.ps1 -Target github -Firefox
+```
+
+This lints the Firefox package and writes `releases/firefox/<version>/rdc-firefox-<version>.zip`. Upload that ZIP, not the Chrome/Edge ZIP, in the [AMO Developer Hub](https://addons.mozilla.org/developers/addon/submit/). The desktop minimum is Firefox 140; Android is not part of this release. Use the [AMO submission template](../.github/skills/rdc-publish-check/templates/AMO_SUBMISSION.md) for the listing fields, reviewer notes, and source submission.
+
+The Firefox package declares website content (including GitHub's own request metadata and session cookies), browsing activity (the current PR context), and personal communications (review comments and replies). These requests go only to `github.com`. There is no analytics or telemetry. Online voices remain off by default; the **Allow online voices** setting separately explains and controls whether PR text may be sent to a speech provider. Include this distinction and the [GitHub privacy policy](../PRIVACY.md) in the AMO submission.
+
 ## Versioning & releases
 
 Use semver in `manifest.json`. The Web Store enforces a monotonically increasing version — you cannot re-upload the same version number, even to fix a typo in the listing.
 
-Suggested release flow:
+Suggested Chrome/Edge release flow. For Firefox desktop, follow the [AMO workflow](../.github/skills/rdc-publish-check/SKILL.md#firefox-amo-workflow-github-desktop-only).
 
 1. Select one target; never release both implicitly.
 2. Bump `extensions/<target>/manifest.json`.

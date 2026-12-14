@@ -16,7 +16,12 @@ Adds inline review-comment buttons and navigation to rendered Markdown in pull r
 1. Go to: **<https://microsoftedge.microsoft.com/addons/detail/agomibenjlnikaldoddminkjbokfocgb>**
 2. Click **Get** → **Add extension**.
 
-That's it. The extension is now installed. No login, no setup, no token required.
+**Firefox desktop (140 or later):**
+
+1. Open [Markdown PR Comments for GitHub on Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/).
+2. Click **Add to Firefox**, review the permissions and data transmission notice, then confirm **Add**.
+
+The extension uses your existing GitHub session to post comments. No separate login or Personal Access Token is required. Firefox for Android is not supported.
 
 ## Just installed?
 
@@ -81,7 +86,8 @@ No separate login, token, or Personal Access Token is required. The extension us
 ## Privacy & security
 
 - Uses the existing signed-in session for the selected service—no Personal Access Token needed.
-- The GitHub extension sends requests only to GitHub; the Azure DevOps extension sends requests only to the active `dev.azure.com` or legacy `visualstudio.com` organization.
+- GitHub review requests go to GitHub; Azure DevOps review requests go to the active `dev.azure.com` or legacy `visualstudio.com` organization.
+- Online voices are off by default. If you enable and use an online voice in the GitHub extension, your browser may send the PR text being read to its voice provider.
 - No telemetry, no analytics, no backend.
 - GitHub privacy policy: <https://github.com/chienyuanchang/rich-diff-comments/blob/main/PRIVACY.md>
 - Azure DevOps privacy policy: <https://github.com/chienyuanchang/rich-diff-comments/blob/main/PRIVACY_ADO.md>

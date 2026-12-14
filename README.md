@@ -1,6 +1,6 @@
 # Markdown PR Comments for GitHub and Azure DevOps
 
-Two separate Chrome/Edge extensions that let you leave **and view** inline pull-request review comments directly in rendered Markdown:
+Two separate browser extensions that let you leave **and view** inline pull-request review comments directly in rendered Markdown:
 
 - **Markdown PR — Markdown PR Comments for GitHub** targets GitHub rich diff.
 - **Markdown PR — Azure DevOps PR Comments** targets Azure DevOps Preview mode.
@@ -60,6 +60,7 @@ See the shared [feature parity roadmap](docs/FEATURES.md) for both targets and t
 
 - **Chrome / Brave / Vivaldi / Arc / any Chromium browser:** <https://chromewebstore.google.com/detail/markdown-pr-comments-for/bdkcmcdfnhonfcpdgcmemkpcmnhnhemj> — short link: <https://aka.ms/md-pr>
 - **Microsoft Edge:** <https://microsoftedge.microsoft.com/addons/detail/agomibenjlnikaldoddminkjbokfocgb>
+- **Firefox desktop (140+):** [Get it from Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/).
 
 No separate login, setup, or Personal Access Token is required. See [INSTALL.md](INSTALL.md) for both walkthroughs.
 
@@ -157,6 +158,8 @@ Build a publish-ready zip for the Chrome Web Store / Edge Add-ons:
 .\scripts\package.ps1 -Target ado
 # → rdc-<version>.zip for GitHub; rdc-ado-<version>.zip for ADO
 ```
+
+For the GitHub extension on Firefox desktop, [build a separate AMO ZIP](docs/PUBLISHING.md#firefox-desktop-github-only) with `.\scripts\package.ps1 -Target github -Firefox`.
 
 See [docs/PUBLISHING.md](docs/PUBLISHING.md) for the full publishing workflow (store submission, listing copy, permissions justification, versioning).
 

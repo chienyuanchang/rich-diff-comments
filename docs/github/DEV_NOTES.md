@@ -539,6 +539,14 @@ The action is a sidebar header button (book icon) **and** a CTA in the empty-sta
 
 The sidebar used to auto-hide when the user toggled to source-diff view; 1.0.3 removed that so the sidebar stays available on either view. A click listener on rich/source-diff toggles still re-runs `buildThreadsSidebar` after a 100 ms delay so any newly-rendered threads appear immediately when toggling back to rich-diff. The Threads pane natively goes empty when no rich-diff is visible (no `.grdc-existing-thread` elements exist) and the empty-state CTA takes over.
 
+## Saved settings reset after switching GitHub accounts (2026-12-15 to 2026-12-16)
+
+Confirmed in Chrome with GitHub extension v1.17.0: opening **What's new** saved `1.17.0`, and reloading the same PR kept the value and the dot stayed hidden. Switching GitHub accounts in the same Chrome profile reproduced the missing read marker and the returning dot. To verify, run `localStorage.getItem('grdc_release_notes_seen')` on a GitHub PR before and after switching accounts, without reopening **What's new** after the switch.
+
+On 2026-12-16, the maintainer confirmed that all saved extension settings also reset after switching accounts, not just the read marker. The marker and saved preferences (sidebar layout, display options, and Listening) live in `github.com` local storage, not in extension storage or an account-specific store. Ordinary reloads, different PRs or repos, and new tabs in the same Chromium profile did not reproduce the issue in fixture testing. Switching accounts is a confirmed trigger in Chrome, but the mechanism and whether unrelated site data was cleared remain unverified.
+
+A possible GitHub-only follow-up is to move the read marker and saved preferences together to extension-owned `storage.local`, so clearing GitHub site data no longer resets them. This would require the `storage` permission and updates to privacy and store documentation. Load preferences before rendering the sidebar, preserve cross-tab updates, and migrate any surviving legacy values without overwriting settings already saved in extension storage. Already-lost values cannot be recovered. The proposed settings would remain shared across GitHub accounts in the same browser profile. No storage change has been made.
+
 ## Debugging recipes
 
 All extension logs are prefixed `[GRDC]`. Useful queries in DevTools:

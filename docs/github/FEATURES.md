@@ -50,6 +50,10 @@ For durable GitHub architecture decisions, see [Approach](./APPROACH.md). For en
 
 ## Open GitHub design notes
 
+### Extension-owned settings
+
+GitHub account switching can clear the extension's saved preferences because they currently live in `github.com` local storage. The planned fix is to move the settings and What's new read marker together to extension-owned storage, shared across accounts in the same browser profile. Read them before creating the sidebar to avoid displaying defaults first, migrate only surviving legacy values, and synchronize updates across open tabs. This requires the `storage` permission and matching privacy/store documentation updates. See the [confirmed behavior and investigation notes](./DEV_NOTES.md#saved-settings-reset-after-switching-github-accounts-2026-12-15-to-2026-12-16).
+
 ### Current-file focus
 
 A 2026-07 attempt rebuilt filtered Changes and Threads panes whenever the viewport crossed a file boundary. It was reverted because transient blank file detection, click-navigation pinning, and rebuilt flat indexes could leave the pane empty or one file behind.

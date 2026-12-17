@@ -4,6 +4,10 @@ All notable user-visible changes to the Azure DevOps browser extension are recor
 
 ## [Unreleased]
 
+### Fixed
+
+- **Changes below an automatic table of contents now highlight the edited sections in Preview.** Generated contents links no longer receive highlights meant for nearby document text.
+
 ## [1.4.0] — 2026-09-23
 
 ### Added

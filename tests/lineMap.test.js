@@ -124,6 +124,72 @@ test('list item anchors to its Markdown marker line when the same text appears i
   assert.equal(lineOf(map, rd, 'li', 2), 7, 'third bullet must not inherit the heading line');
 });
 
+test('generated ADO TOC links do not consume source lines or become mapped content', () => {
+  const source = [
+    '# TOC Alignment',
+    '[[_TOC_]]',
+    '',
+    '## Overview',
+    'Stable overview.',
+    '## Delivery',
+    'Updated delivery behavior.',
+    '## Reliability',
+    'Stable reliability.',
+  ];
+  const rd = richDiff(`
+    <h1 id="user-content-toc-alignment">TOC Alignment<a class="shareHeaderAnchor" href="#toc-alignment"></a></h1>
+    <div class="toc"><ul>
+      <li><a href="#toc-alignment">TOC Alignment</a></li>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#delivery">Delivery</a></li>
+      <li><a href="#reliability">Reliability</a></li>
+    </ul></div>
+    <h2 id="user-content-overview">Overview<a class="shareHeaderAnchor" href="#overview"></a></h2>
+    <p>Stable overview.</p>
+    <h2 id="user-content-delivery">Delivery<a class="shareHeaderAnchor" href="#delivery"></a></h2>
+    <p>Updated delivery behavior.</p>
+    <h2 id="user-content-reliability">Reliability<a class="shareHeaderAnchor" href="#reliability"></a></h2>
+    <p>Stable reliability.</p>
+  `);
+
+  const map = mapBlocksToSourceLines(rd, source, 'doc.md', deps);
+  const tocItems = rd.querySelectorAll('.toc li');
+  tocItems.forEach((item) => assert.equal(map.has(item), false));
+  assert.equal(lineOf(map, rd, 'h2', 0), 4);
+  assert.equal(lineOf(map, rd, 'p', 1), 7);
+});
+
+test('ordinary local-link lists remain mapped when the source has no ADO TOC marker', () => {
+  const source = ['# Overview', '', '- [Details](#details)', '', '## Details'];
+  const rd = richDiff(`
+    <h1 id="overview">Overview</h1>
+    <ul><li><a href="#details">Details</a></li></ul>
+    <h2 id="details">Details</h2>
+  `);
+  const map = mapBlocksToSourceLines(rd, source, 'doc.md', deps);
+  assert.equal(lineOf(map, rd, 'li'), 3);
+});
+
+test('a TOC marker inside a fenced example does not suppress authored local links', () => {
+  const source = [
+    '# Overview',
+    '',
+    '```markdown',
+    '[[_TOC_]]',
+    '```',
+    '- [Details](#details)',
+    '',
+    '## Details',
+  ];
+  const rd = richDiff(`
+    <h1 id="overview">Overview</h1>
+    <ul><li><a href="#details">Details</a></li></ul>
+    <h2 id="details">Details</h2>
+  `);
+  const map = mapBlocksToSourceLines(rd, source, 'doc.md', deps);
+  assert.equal(lineOf(map, rd, 'li'), 6);
+});
+
 // ── Regression: YAML frontmatter (the 1.5.1 bug) ────────────────────────
 
 test('frontmatter regression: H1 below `---` block anchors to its real line, not the bottom of the file', () => {

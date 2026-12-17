@@ -7,6 +7,7 @@ const NEW_PATH = '/docs/new.md';
 const DELETED_PATH = '/docs/deleted.md';
 const RENAMED_PATH = '/docs/renamed.md';
 const OLD_RENAMED_PATH = '/docs/legacy.md';
+const TOC_PATH = '/docs/toc.md';
 
 const DESIGN_SOURCE = [
   '# Design Review',                            // 1
@@ -114,6 +115,31 @@ const RENAMED_BASE_SOURCE = [
   '',
   'Old wording before the rename.',
 ].join('\n');
+
+const TOC_SOURCE = [
+  '# TOC Alignment',
+  '[[_TOC_]]',
+  '',
+  '## Overview',
+  'Stable overview.',
+  '## Delivery',
+  'Updated delivery behavior.',
+  '## Reliability',
+  'Stable reliability.',
+  '## Security',
+  'Stable security.',
+  '## Testing',
+  'Stable testing.',
+  '## Operations',
+  'Stable operations.',
+  '## Appendix',
+  'Stable appendix.',
+].join('\n');
+
+const TOC_BASE_SOURCE = TOC_SOURCE.replace(
+  'Updated delivery behavior.',
+  'Previous delivery behavior.'
+);
 
 const CURRENT_USER = {
   id: 'identity-current',
@@ -252,6 +278,7 @@ module.exports = {
   DELETED_PATH,
   RENAMED_PATH,
   OLD_RENAMED_PATH,
+  TOC_PATH,
   DESIGN_SOURCE,
   DESIGN_BASE_SOURCE,
   OTHER_SOURCE,
@@ -260,6 +287,8 @@ module.exports = {
   DELETED_SOURCE,
   RENAMED_SOURCE,
   RENAMED_BASE_SOURCE,
+  TOC_SOURCE,
+  TOC_BASE_SOURCE,
   CURRENT_USER,
   OTHER_USER,
   MENTION_USER,

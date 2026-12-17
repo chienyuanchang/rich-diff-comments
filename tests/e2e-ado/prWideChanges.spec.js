@@ -5,6 +5,7 @@ const {
   setupAdoExtensionPage,
   waitForAdoReady,
   userThreadCount,
+  FAKE_PR_URL,
   SOURCE_COMMIT,
   COMMON_COMMIT,
 } = require('./_helpers');
@@ -178,6 +179,36 @@ test.describe('ADO PR-wide Changes', () => {
     await expect(preview).not.toHaveClass(/adrc-preview-new-file/);
     await expect(preview.locator('.adrc-preview-change-added')).toHaveCount(3);
     await expect(preview.locator('.adrc-preview-change-modified')).toHaveCount(3);
+  });
+
+  test('keeps generated TOC links out of changed-block highlights and preserves source lines', async ({ page }) => {
+    const initialUrl = new URL(FAKE_PR_URL);
+    initialUrl.searchParams.set('path', fixtures.TOC_PATH);
+    const { server, pageErrors } = await setupAdoExtensionPage(page, {
+      initialUrl: initialUrl.toString(),
+      initialPath: fixtures.TOC_PATH,
+      prChanges: [{
+        changeId: 8,
+        changeTrackingId: 108,
+        changeType: 'edit',
+        item: { path: fixtures.TOC_PATH },
+      }],
+      headSources: { [fixtures.TOC_PATH]: fixtures.TOC_SOURCE },
+      baseSources: { [fixtures.TOC_PATH]: fixtures.TOC_BASE_SOURCE },
+    });
+
+    const preview = page.locator('.markdown-preview-container');
+    const changedBlock = preview.locator('p', { hasText: 'Updated delivery behavior.' });
+    await expect(changedBlock).toHaveClass(/adrc-preview-change-modified/);
+    await expect(preview.locator('.toc .adrc-preview-change-modified')).toHaveCount(0);
+
+    const mappedBlocks = await page.evaluate(
+      (filePath) => window.ADORC_probe.detectLines(filePath),
+      fixtures.TOC_PATH
+    );
+    expect(mappedBlocks.find((entry) => entry.snippet === 'Updated delivery behavior.')?.line).toBe(7);
+    expect(pageErrors).toEqual([]);
+    expect(server.pageLoads).toBe(1);
   });
 
   test('cross-file navigation preserves the selected change and reuses PR-wide catalogs', async ({ page }) => {

@@ -1,7 +1,7 @@
 # Privacy Policy — Markdown PR — Markdown PR Comments for GitHub
 
 **Effective date:** May 18, 2026
-**Last updated:** November 26, 2026
+**Last updated:** December 17, 2026
 
 Markdown PR — Markdown PR Comments for GitHub is a browser extension that adds inline commenting to GitHub Pull Request rich-diff (rendered markdown) views.
 
@@ -47,6 +47,10 @@ Earlier versions kept these preferences in your browser's local storage under th
 ## Authentication
 
 The extension does not handle, store, or transmit your GitHub password or a Personal Access Token. Authentication is performed by the GitHub session already established in your browser. Requests succeed only if your signed-in GitHub account is allowed to perform the same action.
+
+## Chrome Web Store Limited Use
+
+Our use of user data complies with the Chrome Web Store User Data Policy, including the [Limited Use requirements](https://developer.chrome.com/docs/webstore/program-policies/limited-use).
 
 ## Children
 

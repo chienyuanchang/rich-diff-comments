@@ -174,6 +174,8 @@ Before submitting, edit these two files **in place** with the changes for this r
 
 - [ ] **Behavior text drift**—sanity-check that the target docs still match shipping code: badge wording, keyboard shortcuts, sidebar tab names, and button labels. When the target changelog changes visible UI, recheck the description and reviewer test steps.
 
+- [ ] **Privacy policy and Chrome Privacy practices** — Before packaging, review the target's policy (`PRIVACY.md` for GitHub, `PRIVACY_ADO.md` for ADO) against actual data use, including local storage and optional transfers. Change **Last updated** when the policy text changes, not for every release. Before Chrome submission, verify the linked public policy includes an affirmative [Limited Use](https://developer.chrome.com/docs/webstore/program-policies/limited-use) compliance statement and that the dashboard disclosures and certifications match the extension's behavior. Keep the existing policy URL if it still points to the right document.
+
 - [ ] **Search terms** (Edge only) — only edit if the extension picks up a meaningful new keyword. Enforce the limits: ≤ 7 terms, ≤ 30 chars per term, ≤ 21 words total.
 
 #### Don't usually need to edit

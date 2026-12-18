@@ -144,8 +144,8 @@ These documents are the source of truth for titles, summaries, descriptions, dis
 4. **Privacy & permissions tab**:
    - Single-purpose declaration: paste the short description.
    - Justify each permission — see [Permissions justification](#permissions-justification).
-  - Provide the public target privacy URL: [PRIVACY.md](../PRIVACY.md) for GitHub or [PRIVACY_ADO.md](../PRIVACY_ADO.md) for ADO.
-   - Confirm no user data is collected, sold, or transferred.
+   - Provide the public target privacy URL: [PRIVACY.md](../PRIVACY.md) for GitHub or [PRIVACY_ADO.md](../PRIVACY_ADO.md) for ADO. Verify the policy includes a Chrome Web Store Limited Use compliance statement.
+   - Verify data usage disclosures and certifications against actual behavior, including local handling and optional transfers such as GitHub Listening with online voices.
 5. **Distribution tab**: pick visibility (Public / Unlisted / Private / Group).
 6. **Submit for review.** Reviews typically take 1–3 business days. Common rejection causes:
    - Missing or insufficient privacy policy
@@ -235,7 +235,7 @@ From [Program Policies](https://developer.chrome.com/docs/webstore/program-polic
 - **[Use of Permissions](https://developer.chrome.com/docs/webstore/program-policies/permissions)** — *"Request access to the narrowest permissions necessary to implement your Product's features or services. Don't attempt to 'future proof' your Product by requesting a permission that might benefit services or features that have not yet been implemented."* **This is the policy that rejected 1.0.2** over an unused `activeTab` declaration.
 - **[Single purpose](https://developer.chrome.com/docs/webstore/program-policies/minimum-functionality)** — every extension must have one clear, narrowly-defined purpose. Ours: inline review comments on GitHub PR rich-diff. Don't let scope creep into unrelated areas (e.g. issue tracking, profile editing) without a separate submission.
 - **[Privacy Policy](https://developer.chrome.com/docs/webstore/program-policies/privacy)** — required if your extension handles any user data. Our [PRIVACY.md](../PRIVACY.md) (mirrored as a public gist) covers this.
-- **[Limited Use](https://developer.chrome.com/docs/webstore/program-policies/limited-use)** — data collected can only be used for the user-facing feature; no resale, no off-product ads. We collect no data, so this is trivially satisfied.
+- **[Limited Use](https://developer.chrome.com/docs/webstore/program-policies/limited-use)** — restrict user data use and transfers to the disclosed purpose and other policy-permitted cases. Do not sell data or use it for personalized ads or credit decisions. Publish an affirmative compliance statement and keep it consistent with the dashboard disclosures.
 - **[Disclosure Requirements](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements)** — all functionality must be disclosed in the listing description. Anything the extension does that a user wouldn't infer from the screenshots needs to be in the description.
 - **[Code Readability / no remote code](https://developer.chrome.com/docs/webstore/program-policies/code-readability)** — all JS must be in the package, not loaded from a remote URL. We comply — every `.js` file is in the zip.
 - **[Manifest V3 Requirements](https://developer.chrome.com/docs/webstore/program-policies/mv3-requirements)** — new extensions must be MV3. We are MV3 (see `manifest.json` line 2).

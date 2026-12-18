@@ -1,10 +1,10 @@
-# Firefox Add-ons submission: GitHub v1.17.0
+# Firefox Add-ons submission: GitHub v1.17.1
 
-Use the blocks below for **Describe Add-on** in the [AMO Developer Hub](https://addons.mozilla.org/developers/addon/submit/). This template is for the GitHub extension only.
+Use the blocks below for the next version of the existing [GitHub add-on](https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/) in the [AMO Developer Hub](https://addons.mozilla.org/developers/).
 
 ## Package and compatibility
 
-- Upload `releases/firefox/1.17.0/rdc-firefox-1.17.0.zip`, not the Chrome/Edge ZIP.
+- Upload `releases/firefox/1.17.1/rdc-firefox-1.17.1.zip`, not the Chrome/Edge ZIP.
 - Select **Firefox** (desktop 140+) only. Leave **Firefox for Android** unchecked.
 - The package already contains the add-on ID `markdown-pr-github@chienyuanchang`. Keep it unchanged for updates. The listing URL below is separate from the ID.
 
@@ -18,7 +18,7 @@ Markdown PR — Markdown PR Comments for GitHub
 
 ## Add-on URL
 
-Click **Edit** and replace the auto-generated slug with this 27-character value (AMO allows up to 30 characters):
+Keep the existing listing slug unchanged:
 
 ```text
 markdown-pr-comments-github
@@ -75,23 +75,20 @@ Firefox displays a data transmission notice at installation. The extension decla
 Paste into **Version notes** when the dashboard shows that field. Keep future notes in sync with [CHANGELOG.md](../../../../CHANGELOG.md).
 
 ```markdown
-First release on Firefox desktop.
-
-- Reply to a review conversation and resolve it in one step, or keep replying and resolving as separate actions.
-- What's new stays closed until you open it. Look for an unread dot, or hide the help button in View options.
-- If you open What's new from the compact sidebar, closing the notes restores the compact layout.
+- **Settings no longer reset when you switch GitHub accounts.** Your sidebar layout, View options, Listening preferences, and What's new read status stay the same in the same browser profile. The update carries over settings that are still saved.
 ```
 
 ## Notes to Reviewer
 
 ```text
-This is the first AMO release of Markdown PR Comments for GitHub, for Firefox desktop 140 and later. The extension runs on github.com pull request pages only.
+This is a patch for Firefox desktop 140 and later. The new storage permission saves extension preferences and What's new read status on the device so they survive GitHub account switches. It does not store PR content, drafts, or credentials in extension storage. Host access and data transmission declarations are unchanged.
 
 Read-only example: https://github.com/chienyuanchang/rich-diff-comments/pull/28/files
 1. Open Files changed and use the document button on CHANGELOG.md to switch to rich diff (rendered Markdown). If the page was open before installation, reload it.
 2. Hover a changed paragraph to reveal the inline + button. Open the comment box and try Write / Preview. You can also use the Changes and Outline sidebar tabs to navigate the diff.
 3. For write testing, sign in to GitHub and use a test pull request with a changed .md file. Post a comment on a changed paragraph, reopen the inline thread, and try Reply and resolve using an account allowed to resolve that thread. Reload and verify the reply and resolved state. There is no separate extension login.
 4. Open View options to enable Listening if an on-device voice is available. The separate Allow online voices option is off by default. When an online voice is used, the browser may send the spoken PR text to its provider.
+5. Change a View options setting and reload the PR. The choice should persist. If two GitHub test accounts are available, switch accounts in the same Firefox profile and confirm the choice is still saved.
 
 The add-on sends review requests to GitHub using the browser's existing GitHub session. No extension backend, analytics, or telemetry is used. The Android compatibility warning does not apply to this desktop-only submission. The uploaded version still has dynamic innerHTML warnings, including paths that render GitHub's HTML for comment previews and review threads.
 
@@ -103,9 +100,9 @@ For full write testing, append the URL of a disposable test PR and a dedicated G
 
 ## Source code and build instructions
 
-For v1.17.0, select **Yes** and upload `releases/firefox/1.17.0/rdc-firefox-1.17.0-source.zip` in **Upload source code**. Its README includes the verified rebuild steps, and its npm lockfile pins `web-ext` 10.9.0 and its dependencies.
+For v1.17.1, select **Yes** and upload `releases/firefox/1.17.1/rdc-firefox-1.17.1-source.zip` in **Upload source code**. Its README includes the rebuild steps, and its npm lockfile pins `web-ext` 10.9.0 and its dependencies.
 
-Provide a matching source archive and include these rebuild steps in its README or in the private reviewer notes. [AMO's source submission policy](https://extensionworkshop.com/documentation/publish/source-code-submission/) also covers custom pre-processing: the build generates `changelogData.js` from `CHANGELOG.md` and writes the Firefox-specific manifest. The published `v1.17.0` tag alone does not include the Firefox packaging changes.
+Provide a matching source archive and include these rebuild steps in its README or in the private reviewer notes. [AMO's source submission policy](https://extensionworkshop.com/documentation/publish/source-code-submission/) also covers custom pre-processing: the build generates `changelogData.js` from `CHANGELOG.md` and writes the Firefox-specific manifest.
 
 1. Use the exact source snapshot used to build the uploaded ZIP, including `extensions/github/`, `src/lib/`, `CHANGELOG.md`, `PRIVACY.md`, `scripts/dev-sync.ps1`, and the Firefox-capable `scripts/package.ps1`. Do not include credentials, local-only files, or installed dependencies. Record the exact `web-ext --version` used and include the build tool's dependency lockfile if using a project-local npm install.
 2. The original build used Windows x64, Windows PowerShell, Node.js 24.18.0, and Mozilla `web-ext` 10.x. Install the recorded `web-ext` version from npm and put `web-ext` on `PATH`.
@@ -115,4 +112,4 @@ Provide a matching source archive and include these rebuild steps in its README 
    powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\package.ps1 -Target github -Firefox
    ```
 
-4. The script syncs source and privacy files, generates the bundled changelog, applies the Firefox data declaration, lints the package, and writes `releases\firefox\1.17.0\rdc-firefox-1.17.0.zip`. Compare the extracted files with the uploaded package; ZIP metadata such as timestamps can differ.
+4. The script syncs source and privacy files, generates the bundled changelog, applies the Firefox data declaration, lints the package, and writes `releases\firefox\1.17.1\rdc-firefox-1.17.1.zip`. Compare the extracted files with the uploaded package; ZIP metadata such as timestamps can differ.

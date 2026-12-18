@@ -1,10 +1,12 @@
-# Chrome Web Store submission — v1.17.0
+# Chrome Web Store submission — v1.17.1
 
 > Maintained for the GitHub extension release.
 > Paste each section into the Chrome Web Store Developer Console.
 > Dashboard: <https://chrome.google.com/webstore/devconsole>
 
 ## Submission notes (edit before submitting)
+
+This patch adds the `storage` permission so saved extension preferences survive GitHub account switches. Host access is unchanged. See Permission justification below.
 
 <!--
 Use this space for submission-specific context the reviewer should know
@@ -26,8 +28,8 @@ Leave this block commented out when there's nothing submission-specific to say.
 
 ## Package
 
-- **Expected zip:** `releases/1.17.0/rdc-1.17.0.zip` (relative to the repository root)
-- **Manifest version:** `1.17.0`
+- **Expected zip:** `releases/1.17.1/rdc-1.17.1.zip` (relative to the repository root)
+- **Manifest version:** `1.17.1`
 
 ## Product details
 
@@ -51,6 +53,9 @@ Comment, reply, resolve, and collapse sections directly in GitHub PR rich-diff (
 ```
 🆕 What's new in recent releases
 
+v1.17.1 (2026-12-17)
+• Keep your sidebar layout, review preferences, and What's new read status when you switch GitHub accounts.
+
 v1.17.0 (2026-12-10)
 • Post a reply and resolve an inline conversation in one step.
 • What's new stays closed until you open it. Look for an unread dot, or hide the help button in View options.
@@ -58,10 +63,6 @@ v1.17.0 (2026-12-10)
 v1.16.0 (2026-11-26)
 • Listen to changes with highlighted sentences and optional online voices; Listening settings stay in sync across open PR tabs.
 • Discover updates in the sidebar and revisit the complete notes for the latest five releases.
-
-v1.15.0 (2026-11-24)
-• Opt in to opening selected Markdown files in rich diff automatically, including on the first selection.
-• Find visibility and behavior settings together under the gear, with an indicator for hidden content and Restore defaults.
 
 📌 Just installed? Hard-refresh (Ctrl+Shift+R / Cmd+Shift+R) any GitHub PR tab that was already open when you clicked Add to Chrome — the extension only activates on tabs loaded AFTER install. New tabs work automatically.
 
@@ -126,7 +127,7 @@ Add inline review-comment affordances to GitHub Pull Request rich-diff (rendered
 `storage` justification:
 
 ```
-The extension saves its own preferences (sidebar position, size, and layout, display options, Listening preferences, and which What's new announcement was read) with chrome.storage.local. Previously these lived in github.com's page storage, which GitHub can clear when the user switches accounts, resetting every preference. No PR content, credentials, or comment drafts are stored, and nothing is synced or sent anywhere.
+The extension uses chrome.storage.local to save its sidebar layout, display and Listening preferences, and What's new read status. Keeping these settings separate from github.com site data prevents them from being reset when the user switches GitHub accounts. The saved settings are not transmitted or synced to other devices. This storage does not contain PR content, credentials, or comment drafts.
 ```
 
 ### Host permission justification
@@ -214,6 +215,12 @@ https://github.com/chienyuanchang/rich-diff-comments/blob/main/PRIVACY.md
 
 ## What's new in this version
 
+### v1.17.1 — 2026-12-17
+
+#### Fixed
+
+- **Settings no longer reset when you switch GitHub accounts.** Your sidebar layout, View options, Listening preferences, and What's new read status stay the same in the same browser profile. The update carries over settings that are still saved.
+
 ### v1.17.0 — 2026-12-10
 
 #### Added
@@ -246,15 +253,5 @@ https://github.com/chienyuanchang/rich-diff-comments/blob/main/PRIVACY.md
 
 - **Navigation keeps targets visible below GitHub's sticky headers.**
 - **The sidebar keeps its controls visible and remembers its height.**
-
-### v1.15.0 — 2026-11-24
-
-#### Added
-
-- **Open selected Markdown files in rich diff automatically.** Turn on Render Markdown when selected in View options to open a file from the file tree or Jump to file in rich diff, including on the first selection. If you manually switch a file to source diff, later selections keep it in source while you stay on the same pull request's Files changed page. Your source choice resets when you leave Files changed, reload, or switch pull requests.
-
-#### Changed
-
-- **Find review settings together.** View options now groups visibility and behavior settings under a gear, shows when content is hidden, and lets you restore the default settings.
 
 <!-- End of submission copy. -->

@@ -170,7 +170,7 @@ Before submitting, edit these two files **in place** with the changes for this r
   - **Include the release date in each sub-header** in the form `vX.Y.Z (YYYY-MM-DD)`; it must match the target changelog.
   - **⚠️ Don't delete the `📌 Just installed?` line that sits right below the "What's new" block.** It's evergreen (same text every release, only the per-store verb changes — *"clicked Add to Chrome"* in `CHROME_SUBMISSION.md`, *"clicked Get"* in `EDGE_SUBMISSION.md`) and lives next to "What's new" deliberately so returning users who scan only the top of the listing see the hard-refresh reminder when they auto-update. When you rotate the "What's new" block, scope your edit to the version groups only — leave the `📌` line untouched.
 
-- [ ] **Permission justification** — if target `permissions` or `host_permissions` changed since the previous version, update the justification text. GitHub uses `https://github.com/*`; ADO uses current `https://dev.azure.com/*` and legacy `https://*.visualstudio.com/*` origins. Neither target currently declares Chrome API `permissions`.
+- [ ] **Permission justification** — if target `permissions` or `host_permissions` changed since the previous version, update the justification text. GitHub uses `https://github.com/*` and `storage` for browser-local settings. ADO uses current `https://dev.azure.com/*` and legacy `https://*.visualstudio.com/*` origins and declares no Chrome API `permissions`.
 
 - [ ] **Behavior text drift**—sanity-check that the target docs still match shipping code: badge wording, keyboard shortcuts, sidebar tab names, and button labels. When the target changelog changes visible UI, recheck the description and reviewer test steps.
 

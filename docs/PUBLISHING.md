@@ -184,6 +184,10 @@ Both stores require a justification for each requested permission. Use the exact
 >
 > The extension does not access any other host, does not transmit user data anywhere except back to github.com, and does not contain analytics or telemetry of any kind.
 
+### GitHub `storage` permission
+
+The GitHub extension uses `storage` to keep its preferences and What's new read status in browser-local extension storage so switching GitHub accounts no longer resets them. No review content or credentials are stored there, and the settings are not synced to other devices. Use the full wording in the GitHub submission templates.
+
 ### ADO single-purpose statement
 
 > Add inline review comments and document navigation to rendered Markdown in Azure DevOps pull request Preview mode, so reviewers can comment, manage threads, scan changes, and navigate headings without switching back to source diff.

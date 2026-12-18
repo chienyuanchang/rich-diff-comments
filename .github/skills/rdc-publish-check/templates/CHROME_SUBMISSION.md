@@ -123,7 +123,11 @@ Add inline review-comment affordances to GitHub Pull Request rich-diff (rendered
 
 > *Remove any permission that is not needed to fulfill the single purpose of your extension. Requesting an unnecessary permission will result in this version being rejected.*
 
-This extension declares **no** entries in `permissions` — only `host_permissions`. There is nothing to justify in the `permissions` field.
+`storage` justification:
+
+```
+The extension saves its own preferences (sidebar position, size, and layout, display options, Listening preferences, and which What's new announcement was read) with chrome.storage.local. Previously these lived in github.com's page storage, which GitHub can clear when the user switches accounts, resetting every preference. No PR content, credentials, or comment drafts are stored, and nothing is synced or sent anywhere.
+```
 
 ### Host permission justification
 

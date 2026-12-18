@@ -169,7 +169,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
 
 - [ ] **P1 — Preserve GitHub extension settings across account switches**
   - **Outcome:** switching GitHub accounts does not reset the reviewer's saved extension preferences or What's new read state.
-  - **GitHub:** 📋 Planned; Chrome account switching is confirmed to reset saved settings.
+  - **GitHub:** 🚧 Implemented for the next release, pending manual verification; Chrome account switching is confirmed to reset saved settings in v1.17.0 and earlier.
   - **ADO:** 📋 Investigate whether account switching or clearing site data causes the same issue before deciding on parity.
   - **Acceptance:** keep GitHub settings in extension-owned storage, shared across accounts in the same browser profile. Load saved values before showing the sidebar, migrate surviving legacy values without overwriting existing extension settings, and keep open tabs in sync. Clearing GitHub site data must not reset these settings; previously erased values cannot be recovered.
 

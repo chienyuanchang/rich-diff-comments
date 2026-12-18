@@ -12,6 +12,7 @@
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
+  "permissions": ["storage"],
   "host_permissions": ["https://github.com/*"],
   "browser_specific_settings": {
     "gecko": {
@@ -26,7 +27,7 @@
         "https://github.com/*/pull/*",
         "https://github.com/*/pulls*"
       ],
-      "js": ["src/lib/textMatch.js", "src/lib/responses.js", "src/lib/tableRows.js", "src/lib/markdownPreview.js", "src/lib/codeBlocks.js", "src/lib/sidebar.js", "src/lib/anchors.js", "src/lib/outline.js", "src/lib/roles.js", "src/lib/sectionCollapse.js", "src/lib/changes.js", "src/lib/lineMap.js", "src/lib/readAloud.js", "src/lib/changelog.js", "changelogData.js", "releaseNotes.js", "content.js"],
+      "js": ["src/lib/settings.js", "src/lib/textMatch.js", "src/lib/responses.js", "src/lib/tableRows.js", "src/lib/markdownPreview.js", "src/lib/codeBlocks.js", "src/lib/sidebar.js", "src/lib/anchors.js", "src/lib/outline.js", "src/lib/roles.js", "src/lib/sectionCollapse.js", "src/lib/changes.js", "src/lib/lineMap.js", "src/lib/readAloud.js", "src/lib/changelog.js", "changelogData.js", "releaseNotes.js", "content.js"],
       "css": ["styles.css"]
     }
   ]

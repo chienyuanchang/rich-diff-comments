@@ -32,6 +32,8 @@ Comment, reply, and resolve threads directly in rendered Markdown diffs on GitHu
 
 ## Description
 
+This is the listing description, not a field under **Submit a New Version → Describe Version**. Keep the feature descriptions consistent with Chrome and Edge, but leave the release history in **Release Notes**.
+
 ```markdown
 Review Markdown pull requests on GitHub without switching back to source diff. Add inline comments, reply, and resolve threads directly in the rendered Markdown view on the Files changed tab.
 
@@ -70,15 +72,17 @@ Check **This add-on has a Privacy Policy**. Paste the full text of the GitHub ex
 Firefox displays a data transmission notice at installation. The extension declares website content, browsing activity, and personal communications for its GitHub review features. This covers the current pull request and repository context, GitHub request metadata (including the existing session cookies sent to GitHub by the browser), and review comments and replies. The notice does not enable online voices. Those remain off unless you select Allow online voices in the extension's View options.
 ```
 
-## Version notes
+## Release Notes
 
-Paste into **Version notes** when the dashboard shows that field. Keep future notes in sync with [CHANGELOG.md](../../../../CHANGELOG.md).
+Paste into **Submit a New Version → Describe Version → Release Notes**. These notes are public. Keep them in sync with the current version in [CHANGELOG.md](../../../../CHANGELOG.md); do not paste the Chrome and Edge three-version summary.
 
-```markdown
-- **Settings no longer reset when you switch GitHub accounts.** Your sidebar layout, View options, Listening preferences, and What's new read status stay the same in the same browser profile. The update carries over settings that are still saved.
+```text
+Your sidebar layout, View options, Listening preferences, and What's new read status now stay the same when you switch GitHub accounts in the same Firefox profile. This update carries over settings that are still saved, but can't recover settings that were already lost.
 ```
 
 ## Notes to Reviewer
+
+Paste into **Submit a New Version → Describe Version → Notes to Reviewer**. Only you and AMO reviewers can see these notes.
 
 ```text
 This is a patch for Firefox desktop 140 and later. The new storage permission saves extension preferences and What's new read status on the device so they survive GitHub account switches. It does not store PR content, drafts, or credentials in extension storage. Host access and data transmission declarations are unchanged.
@@ -93,7 +97,7 @@ Read-only example: https://github.com/chienyuanchang/rich-diff-comments/pull/28/
 The add-on sends review requests to GitHub using the browser's existing GitHub session. No extension backend, analytics, or telemetry is used. The Android compatibility warning does not apply to this desktop-only submission. The uploaded version still has dynamic innerHTML warnings, including paths that render GitHub's HTML for comment previews and review threads.
 
 Source: https://github.com/chienyuanchang/rich-diff-comments
-The submitted JavaScript is not minified or obfuscated. See the accompanying source and build instructions for the generated changelog data and Firefox manifest.
+The submitted JavaScript is not minified or obfuscated. The README in the accompanying source ZIP contains step-by-step instructions to reproduce the submitted add-on, including its generated changelog data and Firefox manifest.
 ```
 
 For full write testing, append the URL of a disposable test PR and a dedicated GitHub test login in the **private** reviewer field. Confirm the login can access the PR, post comments, and resolve a thread. Do not use a personal login or put credentials in this document, the package, or the public listing. The public example above is for read-only testing.

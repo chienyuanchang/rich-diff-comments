@@ -4,6 +4,12 @@ All notable changes to Markdown PR Comments for GitHub (formerly *Rich Diff Comm
 
 ## [Unreleased]
 
+## [1.17.1] — 2026-12-17
+
+### Fixed
+
+- **Settings no longer reset when you switch GitHub accounts.** Your sidebar layout, View options, Listening preferences, and What's new read status stay the same across GitHub accounts in the same browser profile. The update carries over any settings that are still saved, but can't recover settings that were already lost.
+
 ## [1.17.0] — 2026-12-10
 
 ### Added

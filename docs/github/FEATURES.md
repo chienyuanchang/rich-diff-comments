@@ -52,7 +52,7 @@ For durable GitHub architecture decisions, see [Approach](./APPROACH.md). For en
 
 ### Extension-owned settings
 
-GitHub account switching can clear the extension's saved preferences because they currently live in `github.com` local storage. The planned fix is to move the settings and What's new read marker together to extension-owned storage, shared across accounts in the same browser profile. Read them before creating the sidebar to avoid displaying defaults first, migrate only surviving legacy values, and synchronize updates across open tabs. This requires the `storage` permission and matching privacy/store documentation updates. See the [confirmed behavior and investigation notes](./DEV_NOTES.md#saved-settings-reset-after-switching-github-accounts-2026-12-15-to-2026-12-16).
+GitHub account switching can clear `github.com` local storage, which previously held every extension preference. Preferences and the What's new read marker now live in extension-owned `storage.local` (the `storage` permission), shared across accounts in the same browser profile. Startup waits for them to load before rendering the sidebar. The first run copies surviving legacy values that are absent from extension storage and then records that migration happened, so later resets are not undone by stale page values. Extension storage change events refresh the settings cache in open tabs and update the What's new and Listening controls immediately; sidebar position and size are restored on reload. The browser test harness falls back to page `localStorage` unless a fixture supplies extension storage. See the [confirmed behavior and investigation notes](./DEV_NOTES.md#saved-settings-reset-after-switching-github-accounts-2026-12-15-to-2026-12-16).
 
 ### Current-file focus
 

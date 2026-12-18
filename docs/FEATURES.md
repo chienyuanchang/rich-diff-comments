@@ -45,12 +45,9 @@ Priority applies to the shared user outcome:
 
 The targets version and release independently. These lists summarize the intended scope of each next release; the detailed shared outcomes and per-target statuses remain defined once in the roadmap sections below.
 
-### GitHub v1.17.0
+### GitHub v1.17.1
 
-Both features were implemented in [PR #27](https://github.com/chienyuanchang/rich-diff-comments/pull/27). Chrome and Edge store submissions are separate.
-
-- [x] **Reply and resolve from an inline conversation** — post a reply and resolve the thread in one action while keeping standalone Reply and Resolve.
-- [x] **Make new features discoverable after an update** — show an unread dot instead of opening What's new automatically, preserve the collapsed layout after reading, and let reviewers hide the help button in View options.
+- [x] **Preserve settings across GitHub account switches** — keep saved review preferences and What's new read status in the same browser profile. Patch release in preparation ([PR #30](https://github.com/chienyuanchang/rich-diff-comments/pull/30)).
 
 ### GitHub — future releases
 
@@ -169,9 +166,9 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
 
 - [ ] **P1 — Preserve GitHub extension settings across account switches**
   - **Outcome:** switching GitHub accounts does not reset the reviewer's saved extension preferences or What's new read state.
-  - **GitHub:** 📋 Planned; Chrome account switching is confirmed to reset saved settings.
+  - **GitHub:** ✅ GitHub v1.17.1 (release candidate; not yet published).
   - **ADO:** 📋 Investigate whether account switching or clearing site data causes the same issue before deciding on parity.
-  - **Acceptance:** keep GitHub settings in extension-owned storage, shared across accounts in the same browser profile. Load saved values before showing the sidebar, migrate surviving legacy values without overwriting existing extension settings, and keep open tabs in sync. Clearing GitHub site data must not reset these settings; previously erased values cannot be recovered.
+  - **Acceptance:** keep GitHub settings in extension-owned storage, shared across accounts in the same browser profile. Load them before showing the sidebar and migrate surviving legacy values without replacing saved extension values. What's new and Listening controls update in open tabs. Clearing GitHub site data no longer resets saved settings; previously erased values cannot be recovered.
 
 - [ ] **P1 — Keep comment line mapping accurate after YAML frontmatter**
   - **Outcome:** frontmatter does not shift comments on later Markdown content to the wrong source lines.
@@ -293,7 +290,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
   - **GitHub:** ✅ GitHub v1.16.0 introduced announcements and history; ✅ GitHub v1.17.0 replaces automatic opening with an unread dot and adds **Show What's new**.
   - **ADO:** 📋 Parity candidate; version not yet decided. Use ADO's own changelog and independent feature-announcement version. Do not add an opt-out before What's new is available.
   - **Acceptance:** show a red unread dot on the sidebar **?** button when a feature announcement is unread. Never open the panel automatically, including on first install. Clicking **?** opens the changelog and clears the indicator; **×** closes it. Show the complete changelog for up to the latest five releases, newest first, including bug-fix-only releases without triggering a new unread dot. Sync unread state across open tabs on the same origin and browser profile. Preserve the selected tab and drafts, and bundle the notes locally without external requests or new permissions.
-  - **Setting:** add a checked-by-default **Show What's new** checkbox under **View options**. Unchecking it hides the sidebar **?** button and its unread dot and closes the panel if open; the toolbar narrows to fit unless the reviewer has resized it wider. Save the choice across visits and sync it across open tabs on the same origin. Checking it again restores the button and any unread dot without opening the panel or marking an announcement as read.
+  - **Setting:** add a checked-by-default **Show What's new** checkbox under **View options**. Unchecking it hides the sidebar **?** button and its unread dot and closes the panel if open; the toolbar narrows to fit unless the reviewer has resized it wider. Save the choice across visits and sync it across open tabs in the same browser profile. Checking it again restores the button and any unread dot without opening the panel or marking an announcement as read.
   - **Sidebar layout:** Opening **?** from a collapsed sidebar temporarily expands it. Closing with **×** or hiding the notes in View options restores the collapsed layout without changing the saved preference. If the sidebar was already expanded, it stays expanded.
 
 - [ ] **P2 — Keep sidebar list position while resizing**

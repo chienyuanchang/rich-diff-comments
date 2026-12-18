@@ -34,12 +34,15 @@ If you turn on **Allow online voices** in View options, network voices are also 
 | Permission | Why |
 |---|---|
 | `host_permissions: https://github.com/*` | Required to read GitHub pages and make same-origin requests to GitHub's review-comment endpoints. |
+| `storage` | Saves the extension's own preferences in the browser's extension storage, so they are not lost when GitHub clears its site data (for example when switching GitHub accounts). |
 
 The extension does not request any other permissions and does not have access to any other websites.
 
 ## Local storage
 
-The extension stores sidebar layout, display and Listening preferences, and the last feature announcement you opened or dismissed in your browser's local storage under the `github.com` origin. It does not store credentials, comment drafts, raw Markdown files, or review-thread contents. Version 1.10.0 also deletes the two legacy PAT-related keys used by an older dormant fallback without reading their values.
+The extension stores sidebar layout, display and Listening preferences, and the last feature announcement you opened or dismissed in the browser's local extension storage on your device. These settings are shared by every GitHub account you use in the same browser profile. They are not synced to other devices or sent anywhere. Removing the extension deletes them. It does not store credentials, comment drafts, raw Markdown files, or review-thread contents.
+
+Earlier versions kept these preferences in your browser's local storage under the `github.com` origin. The first time an updated version runs, it copies any of those values that still exist into extension storage, without replacing settings already saved there. Version 1.10.0 also deletes the two legacy PAT-related keys used by an older dormant fallback without reading their values.
 
 ## Authentication
 

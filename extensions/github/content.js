@@ -68,7 +68,49 @@
     availableVoices,
     pickVoice,
     sentenceStep,
+    createSettingsStore,
   } = (typeof window !== 'undefined' && window.GRDC) || {};
+
+  // Preferences live in extension storage, which survives GitHub clearing its
+  // site data (for example when switching accounts). Values are shared by all
+  // GitHub accounts in the same browser profile.
+  const SETTINGS_KEYS = [
+    'grdc_sidebar_collapsed', 'grdc_sidebar_unresolved_only', 'grdc_auto_render_selected_markdown',
+    'grdc_sidebar_pos', 'grdc_sidebar_size', 'grdc_sidebar_tab',
+    'grdc_release_notes_seen', 'grdc_show_release_notes',
+    'grdc_listen_rate', 'grdc_listen_voice', 'grdc_listen_enabled', 'grdc_listen_online_voices',
+  ];
+  const extensionStorage = (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) || null;
+  function storageCall(method, arg) {
+    return new Promise((resolve, reject) => {
+      extensionStorage[method](arg, (result) => {
+        const error = chrome.runtime && chrome.runtime.lastError;
+        if (error) reject(new Error(error.message));
+        else resolve(result);
+      });
+    });
+  }
+  let pageStorage = null;
+  try { pageStorage = window.localStorage; } catch (_) {}
+  const settings = createSettingsStore({
+    keys: SETTINGS_KEYS,
+    area: extensionStorage && {
+      get: (keys) => storageCall('get', keys),
+      set: (items) => storageCall('set', items),
+      remove: (keys) => storageCall('remove', keys),
+    },
+    legacy: pageStorage,
+    onError: (error) => console.warn('[GRDC] Could not access saved settings:', error),
+  });
+  if (extensionStorage) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName === 'local') settings.applyChanges(changes);
+    });
+  } else {
+    window.addEventListener('storage', (event) => {
+      if (event.key && event.storageArea === pageStorage) settings.applyChanges({ [event.key]: { newValue: event.newValue } });
+    });
+  }
 
   // Wrap findTextInSource so we can keep the per-file diagnostic counter behavior
   // that the rest of the file relies on (resetting it before each file's scan).
@@ -3522,7 +3564,7 @@
   // (`↑` / `↓` plus an `n / total` count) and a chord-keyboard binding
   // (`g j` / `g k`). Includes a View options dropdown. Hidden
   // entirely when there are 0 threads on the page. Collapsed state and the
-  // filter state persist in `localStorage` (per origin, not per repo — a
+  // filter state persist in saved settings (not per repo or account — a
   // user's preference travels across PRs).
   //
   // Source of truth: queries `.grdc-existing-thread` elements after
@@ -3539,7 +3581,7 @@
   // Floors must match the CSS `min-width` / `min-height` on `.grdc-sidebar`.
   // We clamp persisted sizes on both read and write so a transient narrow
   // render (e.g. during initial paint before content settles) can't poison
-  // localStorage with a tiny size that the next page load would honor.
+  // saved settings with a tiny size that the next page load would honor.
   const SIDEBAR_MIN_WIDTH = 462;
   // Width with What's new hidden; the narrowest valid saved size.
   const SIDEBAR_COMPACT_MIN_WIDTH = 434;
@@ -3551,7 +3593,7 @@
 
   function releaseNotesEnabled() {
     try {
-      return localStorage.getItem(SHOW_RELEASE_NOTES_KEY) !== '0';
+      return settings.getItem(SHOW_RELEASE_NOTES_KEY) !== '0';
     } catch (_) {
       return true;
     }
@@ -3570,7 +3612,7 @@
     const button = sidebar.querySelector('.grdc-sidebar-release-notes');
     let unread;
     try {
-      unread = localStorage.getItem(RELEASE_NOTES_SEEN_KEY) !== window.GRDC_RELEASE_NOTES.announcementVersion;
+      unread = settings.getItem(RELEASE_NOTES_SEEN_KEY) !== window.GRDC_RELEASE_NOTES.announcementVersion;
     } catch (error) {
       console.warn('[GRDC] Could not read release notes state:', error);
       unread = true;
@@ -3596,7 +3638,7 @@
 
   function markReleaseNotesSeen(sidebar, version) {
     try {
-      localStorage.setItem(RELEASE_NOTES_SEEN_KEY, version);
+      settings.setItem(RELEASE_NOTES_SEEN_KEY, version);
     } catch (error) {
       console.warn('[GRDC] Could not save release notes state:', error);
     }
@@ -3643,7 +3685,7 @@
     });
     sidebar.querySelector('.grdc-show-release-notes').addEventListener('change', (event) => {
       try {
-        localStorage.setItem(SHOW_RELEASE_NOTES_KEY, event.target.checked ? '1' : '0');
+        settings.setItem(SHOW_RELEASE_NOTES_KEY, event.target.checked ? '1' : '0');
       } catch (error) {
         console.warn("[GRDC] Could not save What's new preference:", error);
       }
@@ -3654,7 +3696,7 @@
     applyReleaseNotesVisibility(sidebar, releaseNotesEnabled());
   }
 
-  window.addEventListener('storage', (event) => {
+  settings.subscribe((event) => {
     if (event.key !== RELEASE_NOTES_SEEN_KEY && event.key !== SHOW_RELEASE_NOTES_KEY) return;
     const sidebar = document.querySelector('.grdc-sidebar');
     if (!sidebar) return;
@@ -3814,7 +3856,7 @@
     }
   }
 
-  // Drag-to-move on the header. Position persists in `localStorage` as
+  // Drag-to-move on the header. Position persists in saved settings as
   // `{left, top}` in viewport coordinates. We clamp to keep at least 80px
   // of the header on-screen so a window resize can't strand the sidebar.
   function attachSidebarDrag(sidebar, handle) {
@@ -3847,7 +3889,7 @@
         document.removeEventListener('mouseup', onUp);
         sidebar.classList.remove('grdc-sidebar-dragging');
         try {
-          localStorage.setItem(SIDEBAR_POS_KEY, JSON.stringify({
+          settings.setItem(SIDEBAR_POS_KEY, JSON.stringify({
             left: parseFloat(sidebar.style.left),
             top: parseFloat(sidebar.style.top),
           }));
@@ -3860,7 +3902,7 @@
 
   function applySidebarPersistedPos(sidebar) {
     try {
-      const raw = localStorage.getItem(SIDEBAR_POS_KEY);
+      const raw = settings.getItem(SIDEBAR_POS_KEY);
       if (raw) {
         const { left, top } = JSON.parse(raw);
         if (Number.isFinite(left) && Number.isFinite(top)) {
@@ -3886,7 +3928,7 @@
       }
     } catch (_) {}
     try {
-      const raw = localStorage.getItem(SIDEBAR_SIZE_KEY);
+      const raw = settings.getItem(SIDEBAR_SIZE_KEY);
       if (raw) {
         const { width, height } = JSON.parse(raw);
         const clamped = window.GRDC.clampSize(width, height, SIDEBAR_COMPACT_MIN_WIDTH, SIDEBAR_MIN_HEIGHT);
@@ -3902,7 +3944,7 @@
   // once globally; no-ops when the sidebar isn't on the page or hasn't
   // been moved away from its default right-dock.
   //
-  // IMPORTANT: we never write the clamped value back to localStorage. The
+  // IMPORTANT: we never write the clamped value back to saved settings. The
   // stored position is the user's *intent* (where they dropped it on a
   // larger window); the displayed position is just `clamp(intent, current
   // viewport)`. Shrinking the window slides the sidebar inward to B; then
@@ -3918,7 +3960,7 @@
         if (!sidebar) return;
         let intentLeft, intentTop;
         try {
-          const raw = localStorage.getItem(SIDEBAR_POS_KEY);
+          const raw = settings.getItem(SIDEBAR_POS_KEY);
           if (raw) {
             const p = JSON.parse(raw);
             if (Number.isFinite(p.left) && Number.isFinite(p.top)) {
@@ -4011,9 +4053,9 @@
   // without DevTools. Bound to `Shift+T`.
   function resetSidebarLayout() {
     try {
-      localStorage.removeItem(SIDEBAR_POS_KEY);
-      localStorage.removeItem(SIDEBAR_SIZE_KEY);
-      localStorage.removeItem(SIDEBAR_COLLAPSE_KEY);
+      settings.removeItem(SIDEBAR_POS_KEY);
+      settings.removeItem(SIDEBAR_SIZE_KEY);
+      settings.removeItem(SIDEBAR_COLLAPSE_KEY);
     } catch (_) {}
     const sidebar = document.querySelector('.grdc-sidebar');
     if (sidebar) {
@@ -4040,7 +4082,7 @@
     if (!sidebar) return;
     const isCollapsed = sidebar.classList.toggle('grdc-sidebar-collapsed');
     if (isCollapsed) showReleaseNotes(sidebar, false);
-    try { localStorage.setItem(SIDEBAR_COLLAPSE_KEY, isCollapsed ? '1' : '0'); } catch (_) {}
+    try { settings.setItem(SIDEBAR_COLLAPSE_KEY, isCollapsed ? '1' : '0'); } catch (_) {}
   }
 
   // The default width fits typical counters with no slack; widen only when
@@ -4073,7 +4115,7 @@
   }
 
   // Persist resize: watch for size changes via ResizeObserver and write to
-  // localStorage on a debounce so we don't thrash storage during the drag.
+  // saved settings on a debounce so we don't thrash storage during the drag.
   function observeSidebarResize(sidebar) {
     if (typeof ResizeObserver === 'undefined') return;
     let writeTimer = null;
@@ -4107,7 +4149,7 @@
           // min-* is a transient render glitch, not a user resize.
           const clamped = window.GRDC.clampSize(intendedWidth, h, SIDEBAR_COMPACT_MIN_WIDTH, SIDEBAR_MIN_HEIGHT);
           if (clamped.width == null || clamped.height == null) return;
-          localStorage.setItem(SIDEBAR_SIZE_KEY, JSON.stringify({
+          settings.setItem(SIDEBAR_SIZE_KEY, JSON.stringify({
             width: clamped.width,
             height: clamped.height,
           }));
@@ -4249,8 +4291,8 @@
     // why the sidebar is still there.
     const forceOutlineTab = threadEls.length === 0 && outlineUseful;
 
-    const unresolvedOnly = localStorage.getItem(SIDEBAR_FILTER_KEY) === '1';
-    const collapsed = localStorage.getItem(SIDEBAR_COLLAPSE_KEY) === '1';
+    const unresolvedOnly = settings.getItem(SIDEBAR_FILTER_KEY) === '1';
+    const collapsed = settings.getItem(SIDEBAR_COLLAPSE_KEY) === '1';
     const visible = threadEls.filter(t =>
       !unresolvedOnly || !t.classList.contains('grdc-thread-resolved'));
     threadEls.forEach((thread) => {
@@ -4418,7 +4460,7 @@
       sidebar.querySelector('.grdc-sidebar-collapse').addEventListener('click', () => {
         const isCollapsed = sidebar.classList.toggle('grdc-sidebar-collapsed');
         if (isCollapsed) showReleaseNotes(sidebar, false);
-        try { localStorage.setItem(SIDEBAR_COLLAPSE_KEY, isCollapsed ? '1' : '0'); } catch (_) {}
+        try { settings.setItem(SIDEBAR_COLLAPSE_KEY, isCollapsed ? '1' : '0'); } catch (_) {}
       });
       const viewButton = sidebar.querySelector('.grdc-sidebar-header-filter');
       const viewOptions = sidebar.querySelector('.grdc-view-options');
@@ -4446,7 +4488,7 @@
       });
       sidebar.querySelector('.grdc-auto-render').addEventListener('change', (event) => {
         try {
-          localStorage.setItem(AUTO_RENDER_KEY, event.target.checked ? '1' : '0');
+          settings.setItem(AUTO_RENDER_KEY, event.target.checked ? '1' : '0');
         } catch (error) {
           console.warn('[GRDC] Could not save auto-render preference:', error);
           event.target.checked = !event.target.checked;
@@ -4507,7 +4549,7 @@
       const threadIconBtn = sidebar.querySelector('.grdc-sidebar-thread-icon');
       if (threadIconBtn) threadIconBtn.addEventListener('click', () => jumpToFirstInCurrentFile(sidebar, 'threads'));
       sidebar.querySelector('.grdc-show-resolved').addEventListener('change', (e) => {
-        try { localStorage.setItem(SIDEBAR_FILTER_KEY, e.target.checked ? '0' : '1'); } catch (_) {}
+        try { settings.setItem(SIDEBAR_FILTER_KEY, e.target.checked ? '0' : '1'); } catch (_) {}
         buildThreadsSidebar();
       });
 
@@ -4523,7 +4565,7 @@
         setSidebarTab(sidebar, 'outline');
       });
 
-      // Tab switching. Active state persists in `localStorage` per origin.
+      // Tab switching. Active state persists in saved settings.
       sidebar.querySelectorAll('.grdc-sidebar-tab').forEach(tab => {
         tab.addEventListener('click', () => {
           const target = tab.dataset.grdcTab;
@@ -4556,9 +4598,9 @@
     }
     sidebar.querySelector('.grdc-show-resolved').checked = !unresolvedOnly;
     sidebar.querySelector('.grdc-show-removed').checked = !hideRemovedContent;
-    sidebar.querySelector('.grdc-auto-render').checked = localStorage.getItem(AUTO_RENDER_KEY) === '1';
-    sidebar.querySelector('.grdc-listen-enabled').checked = localStorage.getItem(LISTEN_ENABLED_KEY) === '1';
-    sidebar.querySelector('.grdc-listen-online').checked = localStorage.getItem(LISTEN_ONLINE_KEY) === '1';
+    sidebar.querySelector('.grdc-auto-render').checked = settings.getItem(AUTO_RENDER_KEY) === '1';
+    sidebar.querySelector('.grdc-listen-enabled').checked = settings.getItem(LISTEN_ENABLED_KEY) === '1';
+    sidebar.querySelector('.grdc-listen-online').checked = settings.getItem(LISTEN_ONLINE_KEY) === '1';
     syncViewOptions(sidebar);
 
     // When Threads is empty but Outline still has content, force-switch
@@ -4678,7 +4720,7 @@
     // so the empty Threads list doesn't look like "the sidebar is
     // broken". Doesn't persist — once threads are back, the user's
     // saved preference resumes.
-    const savedTab = localStorage.getItem(SIDEBAR_TAB_KEY) || 'changes';
+    const savedTab = settings.getItem(SIDEBAR_TAB_KEY) || 'changes';
     setSidebarTab(sidebar, forceOutlineTab ? 'outline' : savedTab);
   }
 
@@ -4746,8 +4788,8 @@
     if (headings.length < 1) {
       tab.hidden = true;
       // If outline was the active tab, fall back to threads.
-      if (localStorage.getItem(SIDEBAR_TAB_KEY) === 'outline') {
-        try { localStorage.setItem(SIDEBAR_TAB_KEY, 'threads'); } catch (_) {}
+      if (settings.getItem(SIDEBAR_TAB_KEY) === 'outline') {
+        try { settings.setItem(SIDEBAR_TAB_KEY, 'threads'); } catch (_) {}
       }
       return;
     }
@@ -4757,7 +4799,7 @@
     // need a flat list `[{line, path}, ...]` of HEADs only (one per thread).
     const seenThreads = new Set();
     const threadHeads = [];
-    const unresolvedOnly = localStorage.getItem(SIDEBAR_FILTER_KEY) === '1';
+    const unresolvedOnly = settings.getItem(SIDEBAR_FILTER_KEY) === '1';
     for (const c of (existingComments || [])) {
       if (seenThreads.has(c.threadId)) continue;
       seenThreads.add(c.threadId);
@@ -5048,7 +5090,7 @@
     sidebar.querySelectorAll('.grdc-sidebar-pane').forEach(p => {
       p.hidden = p.dataset.grdcPane !== target;
     });
-    try { localStorage.setItem(SIDEBAR_TAB_KEY, target); } catch (_) {}
+    try { settings.setItem(SIDEBAR_TAB_KEY, target); } catch (_) {}
   }
 
   function foldOutlineAtLevel(level) {
@@ -5643,8 +5685,8 @@
       // the header layout would still shift between "only Threads" and
       // "both clusters" depending on the PR's contents.
       if (headerCluster) headerCluster.hidden = false;
-      if (localStorage.getItem(SIDEBAR_TAB_KEY) === 'changes') {
-        try { localStorage.setItem(SIDEBAR_TAB_KEY, 'threads'); } catch (_) {}
+      if (settings.getItem(SIDEBAR_TAB_KEY) === 'changes') {
+        try { settings.setItem(SIDEBAR_TAB_KEY, 'threads'); } catch (_) {}
       }
       list.innerHTML = '';
       return;
@@ -5819,7 +5861,7 @@
     button.addEventListener('click', () => (listening ? stopListening() : listenFrom(changesCurrentIdx)));
     const enabled = sidebar.querySelector('.grdc-listen-enabled');
     enabled.addEventListener('change', (event) => {
-      try { localStorage.setItem(LISTEN_ENABLED_KEY, event.target.checked ? '1' : '0'); } catch (_) {}
+      try { settings.setItem(LISTEN_ENABLED_KEY, event.target.checked ? '1' : '0'); } catch (_) {}
       if (!event.target.checked) {
         stopListening();
         listenError = '';
@@ -5828,14 +5870,14 @@
       syncViewOptions(sidebar);
     });
     const rate = sidebar.querySelector('.grdc-listen-rate');
-    try { rate.value = localStorage.getItem(LISTEN_RATE_KEY) || '1'; } catch (_) { rate.value = '1'; }
+    try { rate.value = settings.getItem(LISTEN_RATE_KEY) || '1'; } catch (_) { rate.value = '1'; }
     if (!rate.value) rate.value = '1';
-    rate.addEventListener('change', () => { try { localStorage.setItem(LISTEN_RATE_KEY, rate.value); } catch (_) {} });
+    rate.addEventListener('change', () => { try { settings.setItem(LISTEN_RATE_KEY, rate.value); } catch (_) {} });
     const voice = sidebar.querySelector('.grdc-listen-voice');
     const online = sidebar.querySelector('.grdc-listen-online');
     const fillVoices = () => {
       let saved = '';
-      try { saved = localStorage.getItem(LISTEN_VOICE_KEY) || ''; } catch (_) {}
+      try { saved = settings.getItem(LISTEN_VOICE_KEY) || ''; } catch (_) {}
       const online = allowOnlineVoices();
       const voices = availableVoices(speech.getVoices(), navigator.language, online);
       voice.innerHTML = '<option value="">Default</option>' + voices.map((v) =>
@@ -5847,15 +5889,15 @@
     };
     fillVoices();
     speech.addEventListener('voiceschanged', fillVoices);
-    voice.addEventListener('change', () => { try { localStorage.setItem(LISTEN_VOICE_KEY, voice.value); } catch (_) {} });
+    voice.addEventListener('change', () => { try { settings.setItem(LISTEN_VOICE_KEY, voice.value); } catch (_) {} });
     online.addEventListener('change', (event) => {
-      try { localStorage.setItem(LISTEN_ONLINE_KEY, event.target.checked ? '1' : '0'); } catch (_) {}
+      try { settings.setItem(LISTEN_ONLINE_KEY, event.target.checked ? '1' : '0'); } catch (_) {}
       // Turning online voices off must not let an online voice keep reading.
       if (!event.target.checked) stopListening();
       fillVoices();
       syncViewOptions(sidebar);
     });
-    window.addEventListener('storage', (event) => {
+    settings.subscribe((event) => {
       if (event.key === LISTEN_ENABLED_KEY) {
         enabled.checked = event.newValue === '1';
         if (!enabled.checked) {
@@ -5878,7 +5920,7 @@
   }
 
   function allowOnlineVoices() {
-    try { return localStorage.getItem(LISTEN_ONLINE_KEY) === '1'; } catch (_) { return false; }
+    try { return settings.getItem(LISTEN_ONLINE_KEY) === '1'; } catch (_) { return false; }
   }
 
   function updateListenButton() {
@@ -6131,7 +6173,7 @@
       showReleaseNotes(sidebar, false);
       if (sidebar.classList.contains('grdc-sidebar-collapsed')) {
         sidebar.classList.remove('grdc-sidebar-collapsed');
-        try { localStorage.setItem(SIDEBAR_COLLAPSE_KEY, '0'); } catch (_) {}
+        try { settings.setItem(SIDEBAR_COLLAPSE_KEY, '0'); } catch (_) {}
       }
       const target = e.key === '1' ? 'changes'
         : e.key === '2' ? 'threads'
@@ -6596,7 +6638,7 @@
       fileSelectionGeneration++;
       jumpSidebarListsToFile(sidebar, path);
       const generation = ++autoRenderGeneration;
-      if (localStorage.getItem(AUTO_RENDER_KEY) === '1' && isMarkdownPath(path) &&
+      if (settings.getItem(AUTO_RENDER_KEY) === '1' && isMarkdownPath(path) &&
           !manuallySelectedSourcePaths.has(path) && !activeRenderSweep) {
         autoRenderSelectedFile(path, generation).catch((error) => {
           console.error('[GRDC] Could not render selected Markdown file:', error);
@@ -6743,13 +6785,17 @@
     console.log(`[GRDC] URL changed → ${path}, running init()`);
     init();
   }
-  window.addEventListener('popstate', maybeInit);
-  setInterval(maybeInit, 400);
+  // Saved settings must be loaded before the sidebar is built; otherwise it
+  // would first appear in its default position and then jump.
+  settings.ready.then(() => {
+    window.addEventListener('popstate', maybeInit);
+    setInterval(maybeInit, 400);
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => { maybeInit(); observe(); });
-  } else {
-    maybeInit();
-    observe();
-  }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", () => { maybeInit(); observe(); });
+    } else {
+      maybeInit();
+      observe();
+    }
+  });
 })();

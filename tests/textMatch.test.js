@@ -34,6 +34,28 @@ test('stripMarkdown removes list bullets / blockquotes / pipes / hr', () => {
   assert.equal(stripMarkdown('---'), '');
 });
 
+test('stripMarkdown keeps code-span content verbatim', () => {
+  assert.equal(stripMarkdown('`snake_case` and `some_other_identifier`'), 'snake_case and some_other_identifier');
+  assert.equal(stripMarkdown('`a*b` or `c*d`'), 'a*b or c*d');
+  assert.equal(stripMarkdown('see [`npm test`](#test)'), 'see npm test');
+});
+
+test('stripMarkdown keeps intraword underscores', () => {
+  assert.equal(stripMarkdown('snake_case and other_name'), 'snake_case and other_name');
+  assert.equal(stripMarkdown('_italic_ and __bold__ stay stripped'), 'italic and bold stay stripped');
+});
+
+test('findTextInSource matches a line holding two snake_case code spans', () => {
+  // Read as italics, line 1 lost its underscores and the 12-char chunk hit line 3.
+  const index = buildSourceIndex([
+    '`snake_case` sets the mode; `some_other_identifier` overrides it.',
+    '',
+    'Later, `snake_case` sets it again.',
+  ]);
+  const r = findTextInSource(index, 'snake_case sets the mode; some_other_identifier overrides it.', -1);
+  assert.equal(r.line, 1);
+});
+
 test('cleanRenderedText strips zero-width and bidi chars', () => {
   const input = 'hel\u200blo\u202aworld'; // ZWSP + LRO
   assert.equal(cleanRenderedText(input), 'helloworld');

@@ -21,15 +21,27 @@
 
   const INVISIBLE_RE = /[\u00ad\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\ufeff\ufff9-\ufffb]/g;
 
+  const CODE_SPAN_RE = /`([^`]+)`/g;
+  const CODE_PLACEHOLDER_RE = /\ue000(\d+)\ue001/g;
+  // GFM: `_` never opens or closes emphasis inside a word.
+  const NOT_WORD_BEFORE = '(?<![\\p{L}\\p{N}_])';
+  const NOT_WORD_AFTER = '(?![\\p{L}\\p{N}_])';
+  const UNDERSCORE_BOLD_RE = new RegExp(NOT_WORD_BEFORE + '__([^_]+)__' + NOT_WORD_AFTER, 'gu');
+  const UNDERSCORE_ITALIC_RE = new RegExp(NOT_WORD_BEFORE + '_([^_]+)_' + NOT_WORD_AFTER, 'gu');
+
   function stripMarkdown(text) {
+    // Code spans are not formatted, so the rules below must skip them:
+    // `snake_case` … `some_other_identifier` would otherwise read as one italic span.
+    const codeSpans = [];
     return text
+      .replace(CODE_SPAN_RE, (_m, code) => '\ue000' + (codeSpans.push(code) - 1) + '\ue001')
       .replace(/^#{1,6}\s+/gm, '')              // headings
       .replace(/\*\*([^*]+)\*\*/g, '$1')         // bold
       .replace(/\*([^*]+)\*/g, '$1')             // italic
-      .replace(/__([^_]+)__/g, '$1')             // bold
-      .replace(/_([^_]+)_/g, '$1')               // italic
+      .replace(UNDERSCORE_BOLD_RE, '$1')         // bold
+      .replace(UNDERSCORE_ITALIC_RE, '$1')       // italic
       .replace(/~~([^~]+)~~/g, '$1')             // strikethrough
-      .replace(/`([^`]+)`/g, '$1')               // inline code
+      .replace(CODE_PLACEHOLDER_RE, (_m, i) => codeSpans[i])  // inline code
       // Images BEFORE links — link regex would otherwise eat `[alt](url)` from
       // `![alt](url)` and leave an orphan `!`.
       .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')   // images

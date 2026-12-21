@@ -1,10 +1,10 @@
-# Firefox Add-ons submission: GitHub v1.17.1
+# Firefox Add-ons submission: GitHub v1.17.2
 
 Use the blocks below for the next version of the existing [GitHub add-on](https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/) in the [AMO Developer Hub](https://addons.mozilla.org/developers/).
 
 ## Package and compatibility
 
-- Upload `releases/firefox/1.17.1/rdc-firefox-1.17.1.zip`, not the Chrome/Edge ZIP.
+- Upload `releases/firefox/1.17.2/rdc-firefox-1.17.2.zip`, not the Chrome/Edge ZIP.
 - Select **Firefox** (desktop 140+) only. Leave **Firefox for Android** unchecked.
 - The package already contains the add-on ID `markdown-pr-github@chienyuanchang`. Keep it unchanged for updates. The listing URL below is separate from the ID.
 
@@ -77,7 +77,9 @@ Firefox displays a data transmission notice at installation. The extension decla
 Paste into **Submit a New Version → Describe Version → Release Notes**. These notes are public. Keep them in sync with the current version in [CHANGELOG.md](../../../../CHANGELOG.md); do not paste the Chrome and Edge three-version summary.
 
 ```text
-Your sidebar layout, View options, Listening preferences, and What's new read status now stay the same when you switch GitHub accounts in the same Firefox profile. This update carries over settings that are still saved, but can't recover settings that were already lost.
+Comments now land on the right line when a paragraph mentions names with underscores, such as snake_case, or contains inline code. The paragraphs after it stay correctly placed too.
+
+Also includes v1.17.1: your sidebar layout, View options, Listening preferences, and What's new read status now stay the same when you switch GitHub accounts in the same Firefox profile. Settings that are still saved carry over, but settings that were already lost can't be recovered.
 ```
 
 ## Notes to Reviewer
@@ -85,7 +87,7 @@ Your sidebar layout, View options, Listening preferences, and What's new read st
 Paste into **Submit a New Version → Describe Version → Notes to Reviewer**. Only you and AMO reviewers can see these notes.
 
 ```text
-This is a patch for Firefox desktop 140 and later. The new storage permission saves extension preferences and What's new read status on the device so they survive GitHub account switches. It does not store PR content, drafts, or credentials in extension storage. Host access and data transmission declarations are unchanged.
+This is a patch for Firefox desktop 140 and later. It fixes comment line placement around underscores and inline code, and includes the unsubmitted v1.17.1 change since the listed v1.17.0. The new storage permission saves extension preferences and What's new read status on the device so they survive GitHub account switches. It does not store PR content, drafts, or credentials in extension storage. Host access and data transmission declarations are unchanged.
 
 Read-only example: https://github.com/chienyuanchang/rich-diff-comments/pull/28/files
 1. Open Files changed and use the document button on CHANGELOG.md to switch to rich diff (rendered Markdown). If the page was open before installation, reload it.
@@ -104,7 +106,7 @@ For full write testing, append the URL of a disposable test PR and a dedicated G
 
 ## Source code and build instructions
 
-For v1.17.1, select **Yes** and upload `releases/firefox/1.17.1/rdc-firefox-1.17.1-source.zip` in **Upload source code**. Its README includes the rebuild steps, and its npm lockfile pins `web-ext` 10.9.0 and its dependencies.
+For v1.17.2, select **Yes** and upload `releases/firefox/1.17.2/rdc-firefox-1.17.2-source.zip` in **Upload source code**. Its README includes the rebuild steps, and its npm lockfile pins `web-ext` 10.9.0 and its dependencies.
 
 Provide a matching source archive and include these rebuild steps in its README or in the private reviewer notes. [AMO's source submission policy](https://extensionworkshop.com/documentation/publish/source-code-submission/) also covers custom pre-processing: the build generates `changelogData.js` from `CHANGELOG.md` and writes the Firefox-specific manifest.
 
@@ -116,4 +118,4 @@ Provide a matching source archive and include these rebuild steps in its README 
    powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\package.ps1 -Target github -Firefox
    ```
 
-4. The script syncs source and privacy files, generates the bundled changelog, applies the Firefox data declaration, lints the package, and writes `releases\firefox\1.17.1\rdc-firefox-1.17.1.zip`. Compare the extracted files with the uploaded package; ZIP metadata such as timestamps can differ.
+4. The script syncs source and privacy files, generates the bundled changelog, applies the Firefox data declaration, lints the package, and writes `releases\firefox\1.17.2\rdc-firefox-1.17.2.zip`. Compare the extracted files with the uploaded package; ZIP metadata such as timestamps can differ.

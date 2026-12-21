@@ -1,4 +1,4 @@
-# Microsoft Edge Add-ons submission — v1.17.1
+# Microsoft Edge Add-ons submission — v1.17.2
 
 > Maintained for the GitHub extension release.
 > Paste each section into the Edge Partner Center dashboard.
@@ -6,7 +6,7 @@
 
 ## Submission notes (edit before submitting)
 
-This patch adds the `storage` permission so saved extension preferences survive GitHub account switches. Host access is unchanged. See Permission justification below.
+This patch fixes comment line placement around underscores and inline code. Compared with the live v1.17.0, it also includes v1.17.1, which adds the `storage` permission so saved extension preferences survive GitHub account switches. Host access is unchanged. See Permission justification below.
 
 <!--
 Use this space for submission-specific context the reviewer should know
@@ -26,8 +26,8 @@ Leave this block commented out when there's nothing submission-specific to say.
 
 ## Package
 
-- **Expected zip:** `releases/1.17.1/rdc-1.17.1.zip` (relative to the repository root)
-- **Manifest version:** `1.17.1`
+- **Expected zip:** `releases/1.17.2/rdc-1.17.2.zip` (relative to the repository root)
+- **Manifest version:** `1.17.2`
 
 ## Store listing
 
@@ -51,16 +51,15 @@ Comment, reply, resolve, and collapse sections directly in GitHub PR rich-diff (
 ```
 🆕 What's new in recent releases
 
+v1.17.2 (2026-12-21)
+• Comments land on the right line when text mentions names with underscores or inline code.
+
 v1.17.1 (2026-12-17)
 • Keep your sidebar layout, review preferences, and What's new read status when you switch GitHub accounts.
 
 v1.17.0 (2026-12-10)
 • Post a reply and resolve an inline conversation in one step.
 • What's new stays closed until you open it. Look for an unread dot, or hide the help button in View options.
-
-v1.16.0 (2026-11-26)
-• Listen to changes with highlighted sentences and optional online voices; Listening settings stay in sync across open PR tabs.
-• Discover updates in the sidebar and revisit the complete notes for the latest five releases.
 
 📌 Just installed? Hard-refresh (Ctrl+Shift+R / Cmd+Shift+R) any GitHub PR tab that was already open when you clicked Get — the extension only activates on tabs loaded AFTER install. New tabs work automatically.
 
@@ -225,6 +224,12 @@ https://github.com/chienyuanchang/rich-diff-comments/blob/main/PRIVACY.md
 
 ## What's new in this version
 
+### v1.17.2 — 2026-12-21
+
+#### Fixed
+
+- **Comments land on the right line when text mentions names with underscores.** Paragraphs with inline code or words like `snake_case` no longer send comments, or the paragraphs after them, to a later line.
+
 ### v1.17.1 — 2026-12-17
 
 #### Fixed
@@ -245,23 +250,5 @@ https://github.com/chienyuanchang/rich-diff-comments/blob/main/PRIVACY.md
 #### Fixed
 
 - **Closing What's new restores the compact sidebar** if it was collapsed before you opened the notes.
-
-### v1.16.0 — 2026-11-26
-
-#### Added
-
-- **Listen to the changes (optional).** Read changes aloud with highlighted sentences and navigate without being pulled back while browsing.
-- **Choose online voices (optional).** Online voices may send the PR text being read to their provider.
-- **See what's new.** Discover feature updates and browse the complete notes for the latest five releases from the sidebar.
-
-#### Changed
-
-- **Listening settings stay in sync across open pull request tabs.** Turning off Listening or online voices also stops playback in the other tabs.
-- **The sidebar makes room for Listening and help controls.**
-
-#### Fixed
-
-- **Navigation keeps targets visible below GitHub's sticky headers.**
-- **The sidebar keeps its controls visible and remembers its height.**
 
 <!-- End of submission copy. -->

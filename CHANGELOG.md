@@ -4,6 +4,12 @@ All notable changes to Markdown PR Comments for GitHub (formerly *Rich Diff Comm
 
 ## [Unreleased]
 
+## [1.17.2] — 2026-12-21
+
+### Fixed
+
+- **Comments land on the right line when text mentions names with underscores.** Paragraphs that include inline code or words like `snake_case` no longer send new comments to a later line, and the paragraphs after them stay correctly placed too.
+
 ## [1.17.1] — 2026-12-17
 
 ### Fixed

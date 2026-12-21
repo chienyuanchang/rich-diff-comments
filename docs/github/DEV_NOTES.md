@@ -752,6 +752,7 @@ The captured source mapping confirmed the divider-line rule used by the mapper: 
 | `raw.githubusercontent.com` fetches blocked from content script | That host returns `Access-Control-Allow-Origin: *`, which forbids credentialed requests, so private files fail | Always fetch raw source via `github.com/<owner>/<repo>/blob/<sha>/<path>` HTML and extract from `embeddedData` JSON. |
 | Raw source extraction broke when GitHub changed JSON shape | Hardcoded JSON path | `findBlobInJson()` recursively searches all `application/json` `<script>` tags for any object with `rawLines: []` or `rawBlob: ""`. |
 | `stripMarkdown` left an orphan `!` for image syntax `![alt](url)` | Link regex `\[(...)\]\(...\)` ran before image regex `!\[(...)\]\(...\)`, eating the link half of the image and leaving the `!` behind | Run image regex BEFORE link regex. Caught by `tests/textMatch.test.js`. |
+| A paragraph containing `` `snake_case` … `some_other_identifier` `` anchored to a later line, and every following block shifted with it | `stripMarkdown`'s `_…_` italic rule matched across the two identifiers, deleting their underscores so the stripped source no longer matched the rendered text | Protect code spans with placeholders before formatting rules, and only treat `_` / `__` as emphasis at word boundaries (GFM intraword rule, Unicode-aware). PR #31; shared by GitHub and ADO. |
 
 ## Things to consider next
 

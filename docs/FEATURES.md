@@ -45,9 +45,9 @@ Priority applies to the shared user outcome:
 
 The targets version and release independently. These lists summarize the intended scope of each next release; the detailed shared outcomes and per-target statuses remain defined once in the roadmap sections below.
 
-### GitHub v1.17.1
+### GitHub v1.17.2
 
-- [x] **Preserve settings across GitHub account switches** — keep saved review preferences and What's new read status in the same browser profile. Patch release in preparation ([PR #30](https://github.com/chienyuanchang/rich-diff-comments/pull/30)).
+- [x] **Keep comment lines accurate around underscores and inline code** — a paragraph mentioning identifiers such as `snake_case` no longer shifts its own and later comment targets. Patch release in preparation ([PR #31](https://github.com/chienyuanchang/rich-diff-comments/pull/31)); the shared matcher fix also reaches the next ADO release.
 
 ### GitHub — future releases
 
@@ -148,6 +148,7 @@ These are candidates for later releases, not additions to the v1.5.0 or v1.6.0 s
 | Capability | GitHub | Azure DevOps |
 |---|---|---|
 | Map rendered blocks to source lines with the shared forward-scan matcher | ✅ GitHub v1.14.0 supports newer file-page responses | ✅ |
+| Keep underscores in identifiers and inline code from shifting line mappings | ✅ GitHub v1.17.2 | 📋 Shared fix merged; ships in the next ADO release |
 | Keep comments on ordered and unordered list items anchored to the selected bullet | ✅ | ✅ ADO v1.2.0 |
 | Prevent diagrams, deleted content, and unmatched blocks from corrupting later line mappings | ✅ | ✅ where the content exists in Preview |
 | Map table rows and fenced-code ranges without altering host markup | ✅ | ✅ |
@@ -166,7 +167,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
 
 - [ ] **P1 — Preserve GitHub extension settings across account switches**
   - **Outcome:** switching GitHub accounts does not reset the reviewer's saved extension preferences or What's new read state.
-  - **GitHub:** ✅ GitHub v1.17.1 (release candidate; not yet published).
+  - **GitHub:** ✅ GitHub v1.17.1.
   - **ADO:** 📋 Investigate whether account switching or clearing site data causes the same issue before deciding on parity.
   - **Acceptance:** keep GitHub settings in extension-owned storage, shared across accounts in the same browser profile. Load them before showing the sidebar and migrate surviving legacy values without replacing saved extension values. What's new and Listening controls update in open tabs. Clearing GitHub site data no longer resets saved settings; previously erased values cannot be recovered.
 

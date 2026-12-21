@@ -77,9 +77,7 @@ Firefox displays a data transmission notice at installation. The extension decla
 Paste into **Submit a New Version → Describe Version → Release Notes**. These notes are public. Keep them in sync with the current version in [CHANGELOG.md](../../../../CHANGELOG.md); do not paste the Chrome and Edge three-version summary.
 
 ```text
-Comments now land on the right line when a paragraph mentions names with underscores, such as snake_case, or contains inline code. The paragraphs after it stay correctly placed too.
-
-Also includes v1.17.1: your sidebar layout, View options, Listening preferences, and What's new read status now stay the same when you switch GitHub accounts in the same Firefox profile. Settings that are still saved carry over, but settings that were already lost can't be recovered.
+Comments now land on the right source line in paragraphs with inline code or names like snake_case, and in the paragraphs that follow.
 ```
 
 ## Notes to Reviewer
@@ -87,14 +85,14 @@ Also includes v1.17.1: your sidebar layout, View options, Listening preferences,
 Paste into **Submit a New Version → Describe Version → Notes to Reviewer**. Only you and AMO reviewers can see these notes.
 
 ```text
-This is a patch for Firefox desktop 140 and later. It fixes comment line placement around underscores and inline code, and includes the unsubmitted v1.17.1 change since the listed v1.17.0. The new storage permission saves extension preferences and What's new read status on the device so they survive GitHub account switches. It does not store PR content, drafts, or credentials in extension storage. Host access and data transmission declarations are unchanged.
+This is a patch for Firefox desktop 140 and later. It fixes comment line placement around underscores and inline code. Extension permissions, host access, and data transmission declarations are unchanged from v1.17.1.
 
 Read-only example: https://github.com/chienyuanchang/rich-diff-comments/pull/28/files
 1. Open Files changed and use the document button on CHANGELOG.md to switch to rich diff (rendered Markdown). If the page was open before installation, reload it.
 2. Hover a changed paragraph to reveal the inline + button. Open the comment box and try Write / Preview. You can also use the Changes and Outline sidebar tabs to navigate the diff.
 3. For write testing, sign in to GitHub and use a test pull request with a changed .md file. Post a comment on a changed paragraph, reopen the inline thread, and try Reply and resolve using an account allowed to resolve that thread. Reload and verify the reply and resolved state. There is no separate extension login.
 4. Open View options to enable Listening if an on-device voice is available. The separate Allow online voices option is off by default. When an online voice is used, the browser may send the spoken PR text to its provider.
-5. Change a View options setting and reload the PR. The choice should persist. If two GitHub test accounts are available, switch accounts in the same Firefox profile and confirm the choice is still saved.
+5. To verify the fix, open https://github.com/chienyuanchang/rich-diff-comments/pull/2/files and switch inline-code-anchor-test.md to rich diff. Open the comment box on each of the first two paragraphs. The prefilled source lines should be 3 and 5, respectively. No need to post a comment.
 
 The add-on sends review requests to GitHub using the browser's existing GitHub session. No extension backend, analytics, or telemetry is used. The Android compatibility warning does not apply to this desktop-only submission. The uploaded version still has dynamic innerHTML warnings, including paths that render GitHub's HTML for comment previews and review threads.
 

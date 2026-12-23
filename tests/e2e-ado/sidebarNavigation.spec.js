@@ -1,7 +1,8 @@
 'use strict';
 
+const path = require('node:path');
 const { test, expect } = require('@playwright/test');
-const { setupAdoExtensionPage, waitForAdoReady } = require('./_helpers');
+const { EXT_ROOT, injectAdoExtension, setupAdoExtensionPage, waitForAdoReady } = require('./_helpers');
 const fixtures = require('./fixtures/sources');
 
 test.describe('ADO sidebar and keyboard navigation', () => {
@@ -203,6 +204,45 @@ test.describe('ADO sidebar and keyboard navigation', () => {
     expect(stored.left).toBeCloseTo(after.x, 0);
     expect(stored.top).toBeCloseTo(after.y, 0);
   });
+});
+
+test('remembers a smaller expanded sidebar after collapsing and reloading', async ({ page }) => {
+  await setupAdoExtensionPage(page, {
+    sidebarState: { left: 100, top: 80, width: 520, height: 340 },
+  });
+  const sidebar = page.locator('.adrc-sidebar');
+  const toggle = sidebar.locator('.adrc-sidebar-collapse');
+  const savedSize = () => page.evaluate(() => {
+    const { width, height } = JSON.parse(localStorage.getItem('adrc-sidebar-state-v1'));
+    return { width, height };
+  });
+  const resizeBy = async (dx, dy) => {
+    const box = await sidebar.boundingBox();
+    const x = box.x + box.width - 3;
+    const y = box.y + box.height - 3;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 5 });
+    await page.mouse.up();
+  };
+
+  await resizeBy(240, 120);
+  await expect.poll(savedSize).toEqual({ width: 760, height: 460 });
+  await resizeBy(-320, -160);
+  expect(await sidebar.boundingBox()).toMatchObject({ width: 480, height: 300 });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(sidebar).toHaveCSS('width', '480px');
+  await expect(sidebar).toHaveCSS('height', '300px');
+
+  // Reload straight after another resize, without first collapsing the sidebar.
+  await resizeBy(0, -70);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.addStyleTag({ path: path.join(EXT_ROOT, 'styles.css') });
+  await injectAdoExtension(page);
+  await expect(sidebar).toHaveCSS('width', '480px');
+  await expect(sidebar).toHaveCSS('height', '230px');
 });
 
 test.describe('ADO sidebar always stays reachable', () => {

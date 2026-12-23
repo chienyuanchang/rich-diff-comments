@@ -2060,7 +2060,7 @@
   const PR_SESSION_CATALOG_CACHE_KEY = 'adrc-pr-session-catalog-v4';
   const PENDING_NAVIGATION_TTL_MS = 90000;
   const PR_SESSION_CATALOG_CACHE_MAX_CHARS = 1500000;
-  const SIDEBAR_MIN_WIDTH = 520;
+  const SIDEBAR_MIN_WIDTH = 480;             // Match the native resize minimum in styles.css.
   const SIDEBAR_MIN_HEIGHT = 180;
   const SIDEBAR_DEFAULT_WIDTH = 520;
   const SIDEBAR_DEFAULT_HEIGHT = 480;
@@ -2375,6 +2375,7 @@
 
   function applySidebarGeometry() {
     if (!sidebarPanel || !sidebarState) return;
+    persistExpandedSidebarSize();
     const width = Number(sidebarState.width) || SIDEBAR_DEFAULT_WIDTH;
     const height = Number(sidebarState.height) || SIDEBAR_DEFAULT_HEIGHT;
     const desiredLeft = sidebarState.left != null && Number.isFinite(Number(sidebarState.left))
@@ -2393,8 +2394,9 @@
 
   function applySidebarState() {
     if (!sidebarPanel || !sidebarState) return;
-    sidebarPanel.classList.toggle('adrc-sidebar-collapsed', sidebarState.collapsed === true);
+    // Capture a pending native resize before switching to the collapsed layout.
     applySidebarGeometry();
+    sidebarPanel.classList.toggle('adrc-sidebar-collapsed', sidebarState.collapsed === true);
 
     const collapse = sidebarPanel.querySelector('.adrc-sidebar-collapse');
     if (collapse) {
@@ -2722,6 +2724,20 @@
     });
   }
 
+  function persistExpandedSidebarSize() {
+    if (!sidebarState || !sidebarPanel || sidebarPanel.classList.contains('adrc-sidebar-collapsed')) return;
+    // Chromium can set inline sizes below the CSS minimum during a drag.
+    // Apply that floor, but don't save viewport-imposed limits as a user resize.
+    const inlineWidth = parseFloat(sidebarPanel.style.width);
+    const inlineHeight = parseFloat(sidebarPanel.style.height);
+    if (!Number.isFinite(inlineWidth) || !Number.isFinite(inlineHeight)) return;
+    const width = Math.max(inlineWidth, SIDEBAR_MIN_WIDTH);
+    const height = Math.max(inlineHeight, SIDEBAR_MIN_HEIGHT);
+    if (width !== sidebarState.width || height !== sidebarState.height) {
+      saveSidebarState({ width, height });
+    }
+  }
+
   function wireSidebarResize(panel) {
     if (typeof ResizeObserver === 'undefined') return;
     try {
@@ -2729,14 +2745,8 @@
         if (!sidebarState || sidebarState.collapsed) return;
         clearTimeout(sidebarResizeTimer);
         sidebarResizeTimer = setTimeout(() => {
-          const rect = panel.getBoundingClientRect();
-          const GRDC = window.GRDC || {};
-          const size = typeof GRDC.clampSize === 'function'
-            ? GRDC.clampSize(rect.width, rect.height, SIDEBAR_MIN_WIDTH, SIDEBAR_MIN_HEIGHT)
-            : { width: rect.width, height: rect.height };
-          if (size.width && size.height) {
-            saveSidebarState({ width: size.width, height: size.height });
-          }
+          if (sidebarState?.collapsed) return;
+          persistExpandedSidebarSize();
           updateActiveOutline();
           updateActiveSidebarChange();
         }, 150);
@@ -5971,6 +5981,7 @@
 
   restorePrSessionCatalogSnapshot();
   ensureFilesPageShell();
+  window.addEventListener('pagehide', persistExpandedSidebarSize);
 
   const mo = new MutationObserver((records) => {
     if (reloadForChangedPr()) return;

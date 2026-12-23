@@ -298,6 +298,12 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
   - **Setting:** add a checked-by-default **Show What's new** checkbox under **View options**. Unchecking it hides the sidebar **?** button and its unread dot and closes the panel if open; the toolbar narrows to fit unless the reviewer has resized it wider. Save the choice across visits and sync it across open tabs in the same browser profile. Checking it again restores the button and any unread dot without opening the panel or marking an announcement as read.
   - **Sidebar layout:** Opening **?** from a collapsed sidebar temporarily expands it. Closing with **×** or hiding the notes in View options restores the collapsed layout without changing the saved preference. If the sidebar was already expanded, it stays expanded.
 
+- [ ] **P2 — Restore the last expanded sidebar size**
+  - **Outcome:** the sidebar remembers the last width and height the reviewer set, whether they made it larger or smaller.
+  - **GitHub:** ✅ The sidebar already saves its resized dimensions across visits; no change planned for this fix.
+  - **ADO:** 📋 Targeted for ADO v1.5.0. Use the same minimum size for resizing and restoring so a smaller size the browser allows is not discarded.
+  - **Acceptance:** shrinking an enlarged sidebar to its allowed minimum persists across collapse/expand and page reload, even when the sidebar is collapsed right after resizing. Preserve the existing default size and `Shift+T` reset. Toolbar docking and list scroll behavior are separate.
+
 - [ ] **P2 — Keep sidebar list position while resizing**
   - **Outcome:** resizing the sidebar does not unexpectedly move the reviewer's place in Changes, Threads, or Outline.
   - **GitHub:** ✅ GitHub v1.10.0.

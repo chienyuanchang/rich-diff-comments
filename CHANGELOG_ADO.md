@@ -15,6 +15,7 @@ All notable user-visible changes to the Azure DevOps browser extension are recor
 
 ### Fixed
 
+- **The sidebar remembers its smaller size.** After you resize the expanded sidebar, it keeps the new size when you collapse and reopen it or reload the pull request.
 - **Comments land on the right line when text mentions names with underscores.** Paragraphs in Preview that include inline code or words like `snake_case` no longer send new comments to a later line, and the paragraphs after them stay correctly placed too.
 
 ## [1.4.0] — 2026-09-23

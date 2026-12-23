@@ -17,7 +17,7 @@ Markdown PR — Azure DevOps PR Comments
 
 ## Add-on URL
 
-Proposed slug; confirm availability in the Developer Hub:
+In the AMO **Add-on URL** field, enter only this slug—do not include `https://addons.mozilla.org` or a full URL. It uses allowed characters and is 24 characters (the limit is 30); confirm availability in the Developer Hub:
 
 ```text
 markdown-pr-azure-devops

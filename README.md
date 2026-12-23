@@ -159,7 +159,7 @@ Build a publish-ready zip for the Chrome Web Store / Edge Add-ons:
 # → rdc-<version>.zip for GitHub; rdc-ado-<version>.zip for ADO
 ```
 
-For the GitHub extension on Firefox desktop, [build a separate AMO ZIP](docs/PUBLISHING.md#firefox-desktop-github-only) with `.\scripts\package.ps1 -Target github -Firefox`.
+For Firefox desktop, [build a separate AMO ZIP](docs/PUBLISHING.md#firefox-desktop) with `.\scripts\package.ps1 -Target github -Firefox` or `.\scripts\package.ps1 -Target ado -Firefox`. The Azure DevOps package is for submission/testing until its own AMO listing is approved.
 
 See [docs/PUBLISHING.md](docs/PUBLISHING.md) for the full publishing workflow (store submission, listing copy, permissions justification, versioning).
 

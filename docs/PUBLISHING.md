@@ -13,7 +13,7 @@ How to ship the separate GitHub and Azure DevOps browser-extension targets. This
 - [Permissions justification](#permissions-justification)
 - [Chrome Web Store policies — quick reference](#chrome-web-store-policies--quick-reference)
 - [Packaging](#packaging)
-  - [Firefox desktop (GitHub only)](#firefox-desktop-github-only)
+  - [Firefox desktop](#firefox-desktop)
 - [Versioning & releases](#versioning--releases)
 - [Post-publish maintenance](#post-publish-maintenance)
 
@@ -28,8 +28,9 @@ How to ship the separate GitHub and Azure DevOps browser-extension targets. This
 | GitHub | Firefox Add-ons (AMO) | <https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/> | Live (Desktop 140+) | 1.17.1 |
 | Azure DevOps | Chrome Web Store | <https://chromewebstore.google.com/detail/markdown-pr-comments-for/habbfnkhgmnkhlbakjlnapadamjijbdh> | Live (Unlisted) | 1.1.0 |
 | Azure DevOps | Microsoft Edge Add-ons | <https://microsoftedge.microsoft.com/addons/detail/ajgoipjphffaapagamibikngconoanac> | Live (Hidden) | 1.1.0 |
+| Azure DevOps | Firefox Add-ons (AMO) | — | Not yet submitted (Desktop 140+) | — |
 
-> GitHub and ADO use separate listing IDs on Chrome and Edge. The Firefox listing is GitHub-only. Never upload one target's package as an update to the other target's listing.
+> GitHub and ADO use separate listings. Never upload one target's package as an update to the other target's listing.
 
 **End-user install guide:** [INSTALL.md](../INSTALL.md).
 
@@ -40,7 +41,7 @@ How to ship the separate GitHub and Azure DevOps browser-extension targets. This
 | **1. Dev-mode (status quo)** | None | Free | Anyone who can run Developer Mode + `git pull` | Current state. Fine for internal/dogfood use. |
 | **2. Chrome Web Store** | Medium (icons, screenshots, listing copy, ~1–3 day review) | **$5 one-time** developer fee | All Chromium users (Chrome, Brave, Vivaldi, Opera, Arc, …) | Standard public distribution path. |
 | **3. Edge Add-ons** | Medium (same artifacts as Chrome) | **Free** | All Edge users | Slightly slower review (3–7 days). Same zip works as for Chrome. |
-| **4. Firefox Add-ons (AMO)** | Medium (separate add-on and source ZIPs) | Free | Desktop Firefox 140+ | GitHub only. AMO distributes the signed extension. |
+| **4. Firefox Add-ons (AMO)** | Medium (separate add-on and source ZIPs) | Free | Desktop Firefox 140+ | AMO distributes the signed extension. |
 | **5. Self-hosted `.crx`** | Low | Free | Only enterprise-managed machines via Group Policy | Chrome blocks public installs from non-store sources since 2018. Skip unless IT is force-installing it. |
 | **6. Microsoft 365 / Intune force-install** | Depends on IT | Free if covered by org licensing | Microsoft / Azure employees on managed machines | Requires a Web Store or Edge Add-ons listing as the source. |
 
@@ -56,7 +57,7 @@ When you submit, pick one:
 ## Recommended path for this team
 
 - **GitHub:** maintain the existing Chrome, Edge, and AMO listings. Publish Firefox updates under the same Gecko ID.
-- **Azure DevOps:** maintain the approved Chrome and Edge listing IDs separately from the GitHub listings.
+- **Azure DevOps:** maintain the existing Chrome and Edge listings and submit to AMO as a separate desktop add-on.
 - Keep Chrome and Edge listings unlisted/hidden during dogfood; switch either listing to public when ready for broader discovery.
 - Skip self-hosted CRX distribution unless enterprise policy requires it.
 
@@ -303,25 +304,31 @@ After release prep, verify the selected target package:
 
 Verification checks the packaged target identity and hosts, top-level manifest, declared scripts/styles/icons, privacy policy, and absence of development-only files.
 
-### Firefox desktop (GitHub only)
+### Firefox desktop
 
-For end users, install from the [live AMO listing](https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/), not the unsigned ZIP used for submission.
+End users should install from a signed AMO listing, not the unsigned ZIP. The [GitHub listing](https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/) is live; do not link users to the ADO listing until it is approved.
 
 With [Mozilla `web-ext`](https://extensionworkshop.com/documentation/develop/getting-started-with-web-ext/) on `PATH`, run:
 
 ```powershell
 .\scripts\package.ps1 -Target github -Firefox
+.\scripts\package.ps1 -Target ado -Firefox
 ```
 
-This lints the Firefox package and writes `releases/firefox/<version>/rdc-firefox-<version>.zip`. Upload that ZIP, not the Chrome/Edge ZIP, in the [AMO Developer Hub](https://addons.mozilla.org/developers/addon/submit/). The desktop minimum is Firefox 140; Android is not part of this release. Use the [AMO submission template](../.github/skills/rdc-publish-check/templates/AMO_SUBMISSION.md) for the listing fields, reviewer notes, and source submission.
+The packager runs `web-ext lint` and builds a Firefox-only ZIP. Select **Firefox** (desktop 140+) and leave Android unchecked in the [AMO Developer Hub](https://addons.mozilla.org/developers/addon/submit/). Upload the selected target's Firefox ZIP, not the Chrome/Edge ZIP, plus its separate reproducible source ZIP:
 
-The Firefox package declares website content (including GitHub's own request metadata and session cookies), browsing activity (the current PR context), and personal communications (review comments and replies). These requests go only to `github.com`. There is no analytics or telemetry. Online voices remain off by default; the **Allow online voices** setting separately explains and controls whether PR text may be sent to a speech provider. Include this distinction and the [GitHub privacy policy](../PRIVACY.md) in the AMO submission.
+| Target | Add-on ZIP | Submission template |
+|---|---|---|
+| GitHub | `releases/firefox/<version>/rdc-firefox-<version>.zip` | [AMO_SUBMISSION.md](../.github/skills/rdc-publish-check/templates/AMO_SUBMISSION.md) |
+| Azure DevOps | `releases/firefox/ado/<version>/rdc-firefox-ado-<version>.zip` | [AMO_SUBMISSION_ADO.md](../.github/skills/rdc-publish-check/templates/AMO_SUBMISSION_ADO.md) |
+
+Both packages declare website content (including site request metadata and browser-managed cookies), browsing activity (the current PR context), and personal communications (review comments and replies). ADO also declares personally identifying information for author display and `@mention` lookup. ADO requests go only to the active Azure DevOps origin; see [PRIVACY_ADO.md](../PRIVACY_ADO.md). GitHub review requests go to `github.com`; the separate **Allow online voices** setting explains and controls whether PR text may also be sent to a speech provider (off by default). See [PRIVACY.md](../PRIVACY.md). Neither target collects analytics or telemetry.
 
 ## Versioning & releases
 
 Use semver in `manifest.json`. The Web Store enforces a monotonically increasing version — you cannot re-upload the same version number, even to fix a typo in the listing.
 
-Suggested Chrome/Edge release flow. For Firefox desktop, follow the [AMO workflow](../.github/skills/rdc-publish-check/SKILL.md#firefox-amo-workflow-github-desktop-only).
+Suggested Chrome/Edge release flow. For Firefox desktop, follow the [AMO workflow](../.github/skills/rdc-publish-check/SKILL.md#firefox-amo-workflow).
 
 1. Select one target; never release both implicitly.
 2. Bump `extensions/<target>/manifest.json`.

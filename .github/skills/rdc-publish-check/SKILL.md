@@ -1,10 +1,10 @@
 ---
-description: Pre-publish audit, packaging, and release workflow for Markdown PR Comments. Use for Chrome Web Store or Microsoft Edge Add-ons (GitHub or Azure DevOps), Firefox AMO (GitHub desktop only), and GitHub Releases.
+description: Pre-publish audit, packaging, and release workflow for Markdown PR Comments. Use for Chrome Web Store, Microsoft Edge Add-ons, Firefox desktop AMO, and GitHub Releases (GitHub or Azure DevOps).
 ---
 
 # Pre-publish check & package the extension
 
-This skill prepares **Markdown PR — Markdown PR Comments for GitHub** and **Markdown PR — Azure DevOps PR Comments** for Chrome Web Store and Microsoft Edge Add-ons. The GitHub extension also has a [separate Firefox desktop AMO package](#firefox-amo-workflow-github-desktop-only) built from the same source. Keep GitHub and Azure DevOps targets separate, and never swap the Chrome/Edge and Firefox ZIPs.
+This skill prepares **Markdown PR — Markdown PR Comments for GitHub** and **Markdown PR — Azure DevOps PR Comments** for Chrome Web Store, Microsoft Edge Add-ons, and [Firefox desktop AMO](#firefox-amo-workflow). Keep GitHub and Azure DevOps targets separate, and never swap the Chrome/Edge and Firefox ZIPs.
 
 ## When to use
 
@@ -122,7 +122,7 @@ releases/
     └── rdc-ado-1.0.0.zip
 ```
 
-> **Submission copy is not emitted per release.** Maintain it in the canonical templates under `.github/skills/rdc-publish-check/templates/`. Their git history is the audit trail. See step 4 for Chrome/Edge and the [AMO workflow](#firefox-amo-workflow-github-desktop-only) for Firefox.
+> **Submission copy is not emitted per release.** Maintain it in the canonical templates under `.github/skills/rdc-publish-check/templates/`. Their git history is the audit trail. See step 4 for Chrome/Edge and the [AMO workflow](#firefox-amo-workflow) for Firefox.
 
 ### 4. Update the canonical submission docs
 
@@ -131,7 +131,7 @@ Each target has two Chrome/Edge submission docs:
 - GitHub: `CHROME_SUBMISSION.md` and `EDGE_SUBMISSION.md`.
 - Azure DevOps: `CHROME_SUBMISSION_ADO.md` and `EDGE_SUBMISSION_ADO.md`.
 
-**For every GitHub extension release, also update [AMO_SUBMISSION.md](templates/AMO_SUBMISSION.md) in the release prep PR**, even if Firefox packaging or submission will happen later. Use the [AMO template checklist](#amo-template-checklist) below. Azure DevOps does not ship on AMO.
+**For every extension release, also update the target's AMO template in the release prep PR**, even if Firefox packaging or submission will happen later: [AMO_SUBMISSION.md](templates/AMO_SUBMISSION.md) for GitHub or [AMO_SUBMISSION_ADO.md](templates/AMO_SUBMISSION_ADO.md) for Azure DevOps. Use the [AMO template checklist](#amo-template-checklist) below.
 
 The Chrome document covers product details, single purpose, host-permission justification, remote-code declaration, data usage, privacy, and reviewer notes. The Edge document contains equivalent fields plus **Search terms** (≤ 7 terms, ≤ 30 chars each, ≤ 21 words total).
 
@@ -265,30 +265,31 @@ Follow [docs/PUBLISHING.md → Chrome Web Store: step-by-step](../../../docs/PUB
 
 Reviewer-notes templates are in [PUBLISHING.md → Notes for certification](../../../docs/PUBLISHING.md#notes-for-certification).
 
-## Firefox AMO workflow (GitHub desktop only)
+## Firefox AMO workflow
 
-Use the [AMO submission template](templates/AMO_SUBMISSION.md) and [Firefox packaging guide](../../../docs/PUBLISHING.md#firefox-desktop-github-only). A first AMO submission can use the same manifest version as Chrome/Edge. For updates, use the existing AMO listing and keep the Gecko ID `markdown-pr-github@chienyuanchang`. A Firefox-only submission does not require republishing the Chrome/Edge ZIP or moving an existing GitHub release tag.
+Use the target's AMO template and [Firefox packaging guide](../../../docs/PUBLISHING.md#firefox-desktop). A first AMO submission can use the same manifest version as Chrome/Edge. For updates, use the target's own AMO listing and keep its Gecko ID: `markdown-pr-github@chienyuanchang` for GitHub, `markdown-pr-ado@chienyuanchang` for Azure DevOps. A Firefox-only submission does not require republishing the Chrome/Edge ZIP or moving an existing GitHub release tag.
 
 ### AMO template checklist
 
-- [ ] **Confirm the live Firefox version** on the [public AMO listing](https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/) or its [public API](https://addons.mozilla.org/api/v5/addons/addon/markdown-pr-comments-github/). Do not assume it matches GitHub Releases, Chrome, Edge, or the version already recorded in the docs.
-- [ ] **Update the template in place.** Match its title, add-on ZIP path, source ZIP path, and rebuild output path to the GitHub manifest version being prepared. Write public **Release Notes** from `CHANGELOG.md` for user-visible changes since the live AMO version. Include changes from skipped versions only if AMO users have not already received them; do not copy the Chrome/Edge three-version block.
+- [ ] **Confirm the live Firefox version** via the target's listing in [PUBLISHING.md](../../../docs/PUBLISHING.md#status) or its public AMO API. Do not assume it matches GitHub Releases, Chrome, Edge, or the version already recorded in the docs. For a first submission, verify there is no existing listing to update.
+- [ ] **Update the template in place.** Match its title, add-on ZIP path, source ZIP path, and rebuild output path to the selected manifest version. Write public **Release Notes** from the target changelog for user-visible changes since the live AMO version; for an initial listing, introduce the add-on. Do not copy the Chrome/Edge three-version block.
 - [ ] **Refresh private Notes to Reviewer** against that same live AMO version. Remove stale claims about unsubmitted versions or new permissions. Call out actual changes to permissions, host access, or data declarations and include a reproducible check for the release's main change.
 - [ ] **Sync the AMO row in [PUBLISHING.md](../../../docs/PUBLISHING.md)** to the verified public version, not the version being prepared or awaiting review. Recheck the live version and copy before uploading if submission happens later.
 
 ### Package, verify, and submit
 
-1. **Check the declaration.** The Firefox staged manifest declares data transmission under `browser_specific_settings.gecko.data_collection_permissions`. Compare the declaration and [privacy policy](../../../PRIVACY.md) with the actual requests, including same-site requests to GitHub. No telemetry does not mean no transmission. Keep the optional online voice behavior and its disclosure separate: off by default, with a warning that playback through an online voice may send PR text to its provider. If behavior changes, recheck [Mozilla's consent guidance](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/) before packaging.
-2. **Build the add-on ZIP.** Run the GitHub target preflight from step 1 above. From the repository root with Windows PowerShell and [Mozilla `web-ext`](https://extensionworkshop.com/documentation/develop/getting-started-with-web-ext/) on `PATH`, run:
+1. **Check the declaration.** Compare `browser_specific_settings.gecko.data_collection_permissions` and the target privacy policy ([GitHub](../../../PRIVACY.md), [ADO](../../../PRIVACY_ADO.md)) with the actual requests, including same-origin requests. No telemetry does not mean no transmission. For GitHub only, keep the separate online voice opt-in off by default and disclose that using an online voice may send PR text to its provider. ADO also declares personally identifying information for author display and `@mention` lookup. If behavior changes, recheck [Mozilla's consent guidance](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/) before packaging.
+2. **Build the add-on ZIP.** Run preflight for the selected target. From the repository root with Windows PowerShell and [Mozilla `web-ext`](https://extensionworkshop.com/documentation/develop/getting-started-with-web-ext/) on `PATH`, choose one:
 
    ```powershell
    .\scripts\package.ps1 -Target github -Firefox
+   .\scripts\package.ps1 -Target ado -Firefox
    ```
 
-   This stages the Firefox manifest, runs `web-ext lint`, and builds `releases/firefox/<version>/rdc-firefox-<version>.zip` without changing the source manifest or the Chrome/Edge ZIP. `release-prep.ps1` is not used for Firefox. Run the ZIP verification from step 6 with `-Target github` on this package, and inspect the raw ZIP entries: `manifest.json` must be at the root and paths must use `/`, never `\`. Review lint warnings, especially dynamic HTML insertion; zero errors is not AMO approval.
-3. **Smoke test the exact ZIP.** In Firefox desktop 140+, open `about:debugging` → **This Firefox** → **Load Temporary Add-on**, and select the Firefox ZIP. On a test PR with Markdown changes, verify rich-diff commenting, preview, reply and resolve, and Listening with online voices off by default. A temporary install does not show the install-time consent prompt; use Mozilla's [permission testing steps](https://extensionworkshop.com/documentation/develop/test-permission-requests/#permission-requests-for-extension-installation) to test that separately.
-4. **Build and verify the source ZIP.** Select **Yes** on the AMO source question: `dev-sync.ps1` generates `changelogData.js` from `CHANGELOG.md`, and `package.ps1` generates the Firefox manifest. This is [custom preprocessing](https://extensionworkshop.com/documentation/publish/source-code-submission/#when-must-source-code-be-uploaded), even though the extension JavaScript is not minified. Save a separate `releases/firefox/<version>/rdc-firefox-<version>-source.zip` containing the exact unprocessed GitHub inputs (`extensions/github/` tracked files, `src/lib/`, `CHANGELOG.md`, `PRIVACY.md`, `LICENSE`), both build scripts, and a README. Exclude generated files, `node_modules`, credentials, and local-only files. Record Windows PowerShell, Node/npm, and the exact `web-ext` version; include the npm manifest and lockfile for the pinned build tool. The README must cover installation and the build command above. Extract the source archive into a clean directory, rebuild using the README, and compare the entry names and SHA-256 of every extracted file (including the manifest and changelog data) to the add-on ZIP. ZIP timestamps may differ. Do not substitute GitHub's automatic source download for the verified archive.
-5. **Prepare the listing and submit in AMO.** Complete the AMO template checklist above. Open [AMO Developer Hub](https://addons.mozilla.org/developers/) and upload `rdc-firefox-<version>.zip`, not the Chrome/Edge or GitHub Releases ZIP. Select **Firefox** only, not Android. Upload the source ZIP separately under **Upload source code**. Use `extensions/github/icons/icon-32.png` for the 32×32 listing icon and the template for the slug (≤30 characters), fields, full privacy policy, and **Release Notes**. Keep the description factually aligned with Chrome/Edge. Any test credentials belong only in the private reviewer notes. Submit only when authorized.
+   The build stages the Firefox manifest and runs `web-ext lint` without changing the source manifest or the Chrome/Edge ZIP. Use the [target-specific output path](../../../docs/PUBLISHING.md#firefox-desktop) and skip `release-prep.ps1` for Firefox. Run the ZIP verification from step 6 with the same target and inspect the raw ZIP entries: `manifest.json` must be at the root and paths must use `/`, never `\`. Review lint warnings, especially dynamic HTML insertion; zero errors is not AMO approval.
+3. **Smoke test the exact ZIP.** In Firefox desktop 140+, open `about:debugging` → **This Firefox** → **Load Temporary Add-on**, and select the Firefox ZIP. Check preview and commenting, including reply and resolve. For GitHub, check Listening with online voices off by default. For ADO, verify Preview navigation and `@mention` lookup, and confirm activation on both organization URL forms. A temporary install does not show the install-time consent prompt; use Mozilla's [permission testing steps](https://extensionworkshop.com/documentation/develop/test-permission-requests/#permission-requests-for-extension-installation) separately.
+4. **Build and verify the source ZIP.** Select **Yes** on the AMO source question: the generated Firefox manifest (and generated changelog data for GitHub) is [custom preprocessing](https://extensionworkshop.com/documentation/publish/source-code-submission/#when-must-source-code-be-uploaded). Save a separate `-source.zip` beside the add-on ZIP, containing the exact unprocessed inputs listed in the target template, both build scripts, and a README with the rebuild steps. Exclude generated files, `node_modules`, credentials, and local-only files. Record the Windows PowerShell, Node/npm, and `web-ext` versions and include the npm manifest and lockfile for the pinned build tool. Extract the source archive into a clean directory, rebuild, and compare entry names and SHA-256 for every file to the add-on ZIP. ZIP metadata can differ. Do not substitute GitHub's automatic source download.
+5. **Prepare the listing and submit in AMO.** In the [AMO Developer Hub](https://addons.mozilla.org/developers/), upload the target's Firefox ZIP, not the Chrome/Edge or GitHub Releases ZIP. Select **Firefox** only, not Android. Upload the source ZIP separately under **Upload source code**. Use the target's 32×32 icon and template for the slug, fields, full privacy policy, and **Release Notes**. Keep the description aligned with Chrome/Edge. Any test credentials belong only in private reviewer notes. Submit only when authorized.
 6. **After approval.** Verify the public listing and signed install, then update the AMO version in [PUBLISHING.md](../../../docs/PUBLISHING.md). If this is the first public release, add the AMO link to the install docs. Keep GitHub Releases on the existing Chrome/Edge ZIP and checksum workflow; the unsigned Firefox ZIP is not a permanent install for end users.
 
 ## What this skill does NOT do

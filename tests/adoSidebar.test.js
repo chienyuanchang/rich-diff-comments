@@ -186,7 +186,7 @@ test('ADO collapsed sidebar hides body/tabs but keeps both header nav clusters r
   const collapsedBody = ruleBody('.adrc-sidebar-collapsed .adrc-sidebar-body');
   const collapsedTabs = ruleBody('.adrc-sidebar-collapsed .adrc-sidebar-tabs');
   assert.match(collapsed, /height\s*:\s*42px\s*!important/);
-  assert.match(collapsed, /width\s*:\s*520px\s*!important/);
+  assert.match(collapsed, /width\s*:\s*max-content\s*!important/);
   assert.match(collapsedBody, /display\s*:\s*none/);
   assert.match(collapsedTabs, /display\s*:\s*none/);
   assert.doesNotMatch(css, /\.adrc-sidebar-collapsed\s+\.adrc-sidebar-header\s*\{[^}]*display\s*:\s*none/);
@@ -476,4 +476,12 @@ test('ADO Outline has per-row and bulk fold controls backed by stable source key
   assert.match(content, /function foldOutlineAtLevel\(level\)/);
   assert.match(content, /function expandAllOutlineSections\(\)/);
   assert.match(content, /outlineCollapsedKeys/);
+});
+
+test('ADO sidebar cannot be fully dismissed and has no restore launcher', () => {
+  assert.doesNotMatch(content, /adrc-sidebar-hide\b/);
+  assert.doesNotMatch(content, /adrc-sidebar-launcher/);
+  assert.doesNotMatch(content, /function hideSidebar\b/);
+  assert.doesNotMatch(css, /adrc-sidebar-(?:hide|hidden|launcher)\b/);
+  assert.match(content, /if \(next\.visible === false\) next\.collapsed = true;\s*next\.visible = true;/);
 });

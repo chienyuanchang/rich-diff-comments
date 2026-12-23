@@ -204,3 +204,50 @@ test.describe('ADO sidebar and keyboard navigation', () => {
     expect(stored.top).toBeCloseTo(after.y, 0);
   });
 });
+
+test.describe('ADO sidebar always stays reachable', () => {
+  test('a previously hidden sidebar comes back collapsed with no dismiss button or launcher', async ({ page }) => {
+    await setupAdoExtensionPage(page, { sidebarState: { visible: false, collapsed: false, tab: 'threads' } });
+    const sidebar = page.locator('.adrc-sidebar');
+    await expect(sidebar).toBeVisible();
+    await expect(sidebar).toHaveClass(/adrc-sidebar-collapsed/);
+    await expect(page.locator('.adrc-sidebar-hide')).toHaveCount(0);
+    await expect(page.locator('.adrc-sidebar-launcher')).toHaveCount(0);
+
+    await page.keyboard.press('t');
+    await expect(sidebar).not.toHaveClass(/adrc-sidebar-collapsed/);
+    const state = await page.evaluate(() => JSON.parse(localStorage.getItem('adrc-sidebar-state-v1')));
+    expect(state.visible).toBe(true);
+    expect(state.collapsed).toBe(false);
+    expect(state.tab).toBe('threads');
+  });
+
+  test('the collapsed bar fits its controls and keeps its width while loading', async ({ page }) => {
+    await setupAdoExtensionPage(page, { sidebarState: { collapsed: true, left: 400 } });
+    const sidebar = page.locator('.adrc-sidebar');
+    const measure = () => page.evaluate(() => {
+      const panel = document.querySelector('.adrc-sidebar');
+      const header = panel.querySelector('.adrc-sidebar-header');
+      return {
+        width: panel.getBoundingClientRect().width,
+        overflow: header.scrollWidth - header.clientWidth,
+      };
+    });
+    const idle = await measure();
+    expect(idle.overflow).toBeLessThanOrEqual(0);
+    expect(idle.width).toBeLessThan(520);
+
+    await page.evaluate(() => document.querySelector('.adrc-sidebar-loading-hint')
+      .classList.add('adrc-sidebar-loading-hint-visible'));
+    await expect(sidebar.locator('.adrc-sidebar-loading-hint')).toBeVisible();
+    const loading = await measure();
+    expect(loading.width).toBe(idle.width);
+    expect(loading.overflow).toBeLessThanOrEqual(0);
+
+    await page.evaluate(() => document.querySelectorAll('.adrc-sidebar-nav-count span')
+      .forEach((span) => { span.textContent = '123/456 (7890)'; }));
+    const large = await measure();
+    expect(large.overflow).toBeLessThanOrEqual(0);
+    expect(large.width).toBeGreaterThan(idle.width);
+  });
+});

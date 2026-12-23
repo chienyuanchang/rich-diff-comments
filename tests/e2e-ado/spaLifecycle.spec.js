@@ -197,7 +197,6 @@ test.describe('ADO SPA lifecycle and cross-file navigation', () => {
       history.pushState({}, '', url.href);
     });
     await expect(page.locator('.adrc-sidebar')).toBeHidden({ timeout: 1500 });
-    await expect(page.locator('.adrc-sidebar-launcher')).toBeHidden();
   });
 
   test('Preview action switches the selected Markdown file from Inline to Preview', async ({ page }) => {
@@ -627,7 +626,6 @@ test.describe('ADO SPA lifecycle and cross-file navigation', () => {
     await expect(page.locator('.markdown-preview-container h1')).toContainText('Design Review');
     await expect(page.locator('.adrc-thread-badge')).toHaveCount(2);
     await expect(page.locator('.adrc-sidebar')).toHaveCount(1);
-    await expect(page.locator('.adrc-sidebar-launcher')).toHaveCount(1);
 
     const outline = await page.evaluate(() => window.ADORC_probe.outline());
     expect(outline.cachedFilePath).toBe(fixtures.DESIGN_PATH);

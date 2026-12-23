@@ -1904,7 +1904,6 @@
            cl.contains('adrc-code-line-thread-marker') ||
           cl.contains('adrc-collapse-toggle') ||
           cl.contains('adrc-sidebar') ||
-          cl.contains('adrc-sidebar-launcher') ||
           cl.contains('adrc-toast');
   }
 
@@ -2069,7 +2068,6 @@
   const OUTLINE_ACTIVE_OFFSET = 140;         // px below viewport top where the "reading line" sits
 
   let sidebarPanel = null;
-  let sidebarLauncher = null;
   let sidebarState = null;
   let sidebarThreadItems = [];
   let sidebarThreadsLoadPromise = null;
@@ -2158,7 +2156,6 @@
   function outlineIsVisible() {
     return !!sidebarPanel &&
       !!sidebarPanel.querySelector('.adrc-outline-body') &&
-      !sidebarPanel.classList.contains('adrc-sidebar-hidden') &&
       !sidebarPanel.classList.contains('adrc-sidebar-collapsed') &&
       sidebarState && sidebarState.tab === 'outline';
   }
@@ -2182,6 +2179,10 @@
       const raw = localStorage.getItem(SIDEBAR_STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : {};
       const next = Object.assign(defaults, parsed || {});
+      // Full dismissal was removed in v1.5.0; a previously hidden sidebar
+      // comes back collapsed instead of staying unreachable.
+      if (next.visible === false) next.collapsed = true;
+      next.visible = true;
       if (next.tab !== 'changes' && next.tab !== 'threads' && next.tab !== 'outline') {
         next.tab = 'changes';
       }
@@ -2392,9 +2393,7 @@
 
   function applySidebarState() {
     if (!sidebarPanel || !sidebarState) return;
-    sidebarPanel.classList.toggle('adrc-sidebar-hidden', sidebarState.visible === false);
     sidebarPanel.classList.toggle('adrc-sidebar-collapsed', sidebarState.collapsed === true);
-    if (sidebarLauncher) sidebarLauncher.hidden = sidebarState.visible !== false;
     applySidebarGeometry();
 
     const collapse = sidebarPanel.querySelector('.adrc-sidebar-collapse');
@@ -2407,15 +2406,13 @@
     updateSidebarFilterUI();
     updateSidebarNavigation();
 
-    if (sidebarState.visible !== false) attachOutlineScrollListener();
-    else detachOutlineScrollListener();
+    attachOutlineScrollListener();
     applySidebarRouteVisibility();
   }
 
   function applySidebarRouteVisibility() {
     const hidden = !isAdoFilesRoute();
     if (sidebarPanel) sidebarPanel.classList.toggle('adrc-sidebar-route-hidden', hidden);
-    if (sidebarLauncher) sidebarLauncher.classList.toggle('adrc-sidebar-route-hidden', hidden);
   }
 
   const SIDEBAR_DIFF_NAV_SVG = [
@@ -2602,7 +2599,6 @@
       '  <button type="button" class="adrc-sidebar-icon adrc-sidebar-filter" aria-pressed="false" title="Show unresolved threads only">',
       '    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12l-4.5 5v4l-3 1V8L2 3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
       '  </button>',
-      '  <button type="button" class="adrc-sidebar-icon adrc-sidebar-hide" aria-label="Hide sidebar" title="Hide sidebar">\u00d7</button>',
       '</div>',
       '<div class="adrc-sidebar-tabs" role="tablist">',
       '    <button type="button" class="adrc-sidebar-tab" data-tab="changes" role="tab">Changes <span class="adrc-sidebar-tab-count" data-count="changes">0</span></button>',
@@ -2635,16 +2631,7 @@
     ].join('\n');
     document.body.appendChild(panel);
 
-    const launcher = document.createElement('button');
-    launcher.type = 'button';
-    launcher.className = 'adrc-sidebar-launcher';
-    launcher.title = 'Show review sidebar';
-    launcher.setAttribute('aria-label', 'Show review sidebar');
-    launcher.textContent = '\u2630';
-    document.body.appendChild(launcher);
-
     sidebarPanel = panel;
-    sidebarLauncher = launcher;
     outlinePanel = panel;
 
     panel.querySelector('.adrc-sidebar-collapse').addEventListener('click', () => {
@@ -2655,7 +2642,6 @@
       setSidebarTab('outline');
       ensureOutlinePreview();
     });
-    panel.querySelector('.adrc-sidebar-hide').addEventListener('click', hideSidebar);
     panel.querySelector('.adrc-sidebar-filter').addEventListener('click', () => {
       saveSidebarState({ unresolvedOnly: !sidebarState.unresolvedOnly, tab: 'threads' });
       updateSidebarFilterUI();
@@ -2679,7 +2665,6 @@
       button.addEventListener('click', () => foldOutlineAtLevel(parseInt(button.dataset.level, 10)));
     });
     panel.querySelector('.adrc-outline-expand-all').addEventListener('click', expandAllOutlineSections);
-    launcher.addEventListener('click', () => showSidebar('threads'));
 
     wireSidebarDrag(panel);
     wireSidebarResize(panel);
@@ -2732,7 +2717,7 @@
     if (typeof ResizeObserver === 'undefined') return;
     try {
       sidebarResizeObserver = new ResizeObserver(() => {
-        if (!sidebarState || sidebarState.collapsed || sidebarState.visible === false) return;
+        if (!sidebarState || sidebarState.collapsed) return;
         clearTimeout(sidebarResizeTimer);
         sidebarResizeTimer = setTimeout(() => {
           const rect = panel.getBoundingClientRect();
@@ -2784,7 +2769,6 @@
   function showSidebar(tab) {
     buildSidebarPanel();
     saveSidebarState({
-      visible: true,
       collapsed: false,
       tab: tab === 'outline' || tab === 'threads' || tab === 'changes'
         ? tab
@@ -2793,9 +2777,9 @@
     applySidebarState();
   }
 
-  function hideSidebar() {
-    if (!sidebarPanel) return;
-    saveSidebarState({ visible: false });
+  function collapseSidebar() {
+    buildSidebarPanel();
+    saveSidebarState({ collapsed: true });
     applySidebarState();
   }
 
@@ -2935,11 +2919,7 @@
 
   function toggleSidebarCollapsed() {
     buildSidebarPanel();
-    if (sidebarState.visible === false) {
-      saveSidebarState({ visible: true, collapsed: false });
-    } else {
-      saveSidebarState({ collapsed: !sidebarState.collapsed });
-    }
+    saveSidebarState({ collapsed: !sidebarState.collapsed });
     applySidebarState();
   }
 
@@ -3197,7 +3177,7 @@
   }
 
   function updateActiveSidebarThread() {
-    if (!sidebarPanel || sidebarState?.visible === false) return;
+    if (!sidebarPanel) return;
     if (Date.now() < sidebarFollowSuppressedUntil) return;
     // The clicked/keyboard-selected thread remains authoritative until its
     // pending cross-file jump lands. A transient empty Preview must not clear it.
@@ -5246,7 +5226,7 @@
   }
 
   function updateActiveSidebarChange() {
-    if (!sidebarPanel || sidebarState?.visible === false || sidebarChangeStops.length === 0) return;
+    if (!sidebarPanel || sidebarChangeStops.length === 0) return;
     if (Date.now() < sidebarFollowSuppressedUntil) return;
     // Preserve the stable key selected before a cross-file remount. Scroll
     // tracking resumes after resumePendingChangeJump clears the pending state.
@@ -5649,7 +5629,7 @@
   }
 
   function hideOutlinePanel() {
-    hideSidebar();
+    collapseSidebar();
   }
 
   function toggleOutlinePanel() {
@@ -5976,7 +5956,7 @@
       debounceTimer = null;
     }
     clearPrScopedSessionState();
-    document.querySelectorAll('.adrc-sidebar, .adrc-sidebar-launcher, .adrc-toast')
+    document.querySelectorAll('.adrc-sidebar, .adrc-toast')
       .forEach((element) => element.remove());
     console.log(`${LOG} pull request changed; reloading with a fresh context`, {
       from: loadedPrIdentity,
@@ -5993,7 +5973,7 @@
     if (reloadForChangedPr()) return;
     const relevant = records.some((record) => {
       const target = record.target && record.target.nodeType === 1 ? record.target : null;
-      if (target && target.closest('.adrc-sidebar, .adrc-sidebar-launcher')) return false;
+      if (target && target.closest('.adrc-sidebar')) return false;
       const changed = [...record.addedNodes, ...record.removedNodes];
       if (changed.length === 0) return false;
       return changed.some((node) => {
@@ -6209,14 +6189,14 @@
     sidebar(action) {
       buildSidebarPanel();
       if (action === 'show') showSidebar();
-      else if (action === 'hide') hideSidebar();
+      else if (action === 'hide') collapseSidebar();
       else if (action === 'threads') showSidebar('threads');
       else if (action === 'outline') showSidebar('outline');
       else if (action === 'collapse') {
-        saveSidebarState({ visible: true, collapsed: true });
+        saveSidebarState({ collapsed: true });
         applySidebarState();
       } else if (action === 'expand') {
-        saveSidebarState({ visible: true, collapsed: false });
+        saveSidebarState({ collapsed: false });
         applySidebarState();
       } else if (action === 'filter') {
         saveSidebarState({ unresolvedOnly: !sidebarState.unresolvedOnly });

@@ -365,7 +365,7 @@ async function setupAdoExtensionPage(page, options) {
       collapsed: false,
       tab: 'changes',
       unresolvedOnly: false,
-      left: 820,
+      left: 744,
       top: 8,
       width: 420,
       height: 620,

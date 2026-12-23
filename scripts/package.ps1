@@ -83,14 +83,9 @@ try {
     try {
       Copy-Item -LiteralPath $include -Destination $stage -Recurse -ErrorAction Stop
       if ($Target -eq 'ado') {
-        $manifest | Add-Member -NotePropertyName browser_specific_settings -NotePropertyValue @{
-          gecko = [ordered]@{
-            id = 'markdown-pr-ado@chienyuanchang'
-            strict_min_version = '140.0'
-            data_collection_permissions = @{
-              required = @('websiteContent', 'browsingActivity', 'personalCommunications', 'personallyIdentifyingInfo')
-            }
-          }
+        if (-not $manifest.browser_specific_settings.gecko.id -or
+            -not $manifest.browser_specific_settings.gecko.data_collection_permissions.required) {
+          throw 'ADO Firefox metadata and data collection permissions must be declared in extensions/ado/manifest.json.'
         }
       } else {
         # Firefox's consent does not replace GitHub's separate online voice opt-in.

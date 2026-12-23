@@ -59,11 +59,11 @@ The targets version and release independently. These lists summarize the intende
 - [ ] **Remove full sidebar dismissal and its restore launcher** — keep the sidebar's discoverable collapse/expand behavior instead of allowing it to enter a fully hidden state. Preserve the existing keyboard toggle and saved layout preferences.
 - [ ] **Keep Outline preparation from expanding a collapsed sidebar** — let the book action select and prepare Outline in the background while preserving the reviewer's collapsed layout; keep the `b` shortcut's existing expand-and-show behavior.
 - [ ] **Reply and resolve from an inline conversation** — add **Reply and resolve** beside **Reply** in the inline reply editor, matching GitHub v1.17.0, while keeping standalone **Resolve**.
-- [ ] **Dock the sidebar in the Files toolbar by default** — place the sidebar's default position in the empty toolbar space between the file name and **Preview**, so it no longer covers Markdown content. Keep a saved custom position, and fall back to the floating position when the toolbar is too narrow.
+- [ ] **Place the sidebar at the top of the page by default** — move the default position to the empty space in ADO's top header bar, horizontally centred like GitHub, so the sidebar no longer covers Markdown content. Keep a saved custom position.
 - [ ] **Show the review sidebar on both Azure DevOps URL forms** — ADO: support `dev.azure.com/{org}` and `{org}.visualstudio.com`, including projects with spaces. Verify that Changes, Threads, and Preview load using the current organization's URL form, without redirects or new permissions. GitHub: N/A.
 - [x] **Keep comment lines accurate around underscores and inline code** — shared fix already merged ([PR #31](https://github.com/chienyuanchang/rich-diff-comments/pull/31)); ships with this release.
 
-Dock validation: check in a real ADO pull request that Changes, Threads, and Outline jumps leave their targets visible below the sticky toolbar and clear of the sidebar. Adjust the existing scroll offset only if a target is obscured.
+Top-position validation: check in a real ADO pull request that the collapsed bar does not cover the breadcrumb or Search, and that Changes, Threads, and Outline jumps leave their targets visible below the sticky toolbar. Adjust the existing scroll offset only if a target is obscured.
 
 ### Azure DevOps v1.6.0
 
@@ -74,7 +74,7 @@ Dock validation: check in a real ADO pull request that Changes, Threads, and Out
 
 These candidates have no assigned release. Preview and origin differences may require different behavior from GitHub.
 
-- [ ] **Discover feature updates** — revisit after the dock layout is stable. Show ADO's own release notes behind a **?** button with an unread dot, never open them automatically, and allow hiding the button in **View options**.
+- [ ] **Discover feature updates** — revisit after the top-position layout is stable. Show ADO's own release notes behind a **?** button with an unread dot, never open them automatically, and allow hiding the button in **View options**.
 - [ ] **Listen to changes** — revisit if reviewers ask for it. First validate cross-file Preview readiness, behavior for deleted or unavailable content, and online-voice privacy.
 - [ ] **Keep settings across account switches** — first verify whether an ADO account switch actually resets saved sidebar layout or preferences. Do not migrate storage without a reproduced problem.
 - [ ] **Keep sidebar list position while resizing** — verify the ADO experience against GitHub before deciding whether a fix is needed.
@@ -294,7 +294,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
 - [ ] **P2 — Make new features discoverable after an update**
   - **Outcome:** reviewers discover notable new features after an automatic update and can revisit recent release details later.
   - **GitHub:** ✅ GitHub v1.16.0 introduced announcements and history; ✅ GitHub v1.17.0 replaces automatic opening with an unread dot and adds **Show What's new**.
-  - **ADO:** 📋 Parity candidate after the dock layout is stable; no release assigned. Use ADO's own changelog and independent feature-announcement version. Do not add an opt-out before What's new is available.
+  - **ADO:** 📋 Parity candidate after the top-position layout is stable; no release assigned. Use ADO's own changelog and independent feature-announcement version. Do not add an opt-out before What's new is available.
   - **Acceptance:** show a red unread dot on the sidebar **?** button when a feature announcement is unread. Never open the panel automatically, including on first install. Clicking **?** opens the changelog and clears the indicator; **×** closes it. Show the complete changelog for up to the latest five releases, newest first, including bug-fix-only releases without triggering a new unread dot. Sync unread state across open tabs on the same origin and browser profile. Preserve the selected tab and drafts, and bundle the notes locally without external requests or new permissions.
   - **Setting:** add a checked-by-default **Show What's new** checkbox under **View options**. Unchecking it hides the sidebar **?** button and its unread dot and closes the panel if open; the toolbar narrows to fit unless the reviewer has resized it wider. Save the choice across visits and sync it across open tabs in the same browser profile. Checking it again restores the button and any unread dot without opening the panel or marking an announcement as read.
   - **Sidebar layout:** Opening **?** from a collapsed sidebar temporarily expands it. Closing with **×** or hiding the notes in View options restores the collapsed layout without changing the saved preference. If the sidebar was already expanded, it stays expanded.
@@ -303,7 +303,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
   - **Outcome:** the sidebar remembers the last width and height the reviewer set, whether they made it larger or smaller.
   - **GitHub:** ✅ The sidebar already saves its resized dimensions across visits; no change planned for this fix.
   - **ADO:** 📋 Targeted for ADO v1.5.0. Use the same minimum size for resizing and restoring so a smaller size the browser allows is not discarded.
-  - **Acceptance:** shrinking an enlarged sidebar to its allowed minimum persists across collapse/expand and page reload, even when the sidebar is collapsed right after resizing. Preserve the existing default size and `Shift+T` reset. Toolbar docking and list scroll behavior are separate.
+  - **Acceptance:** shrinking an enlarged sidebar to its allowed minimum persists across collapse/expand and page reload, even when the sidebar is collapsed right after resizing. Preserve the existing default size and `Shift+T` reset. The default top position and list scroll behavior are separate.
 
 - [ ] **P2 — Keep sidebar list position while resizing**
   - **Outcome:** resizing the sidebar does not unexpectedly move the reviewer's place in Changes, Threads, or Outline.
@@ -317,11 +317,11 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
   - **ADO:** 📋 Targeted for ADO v1.5.0. A book click preserves the collapsed sidebar while selecting and preparing Outline; the `b` shortcut retains its existing expand-and-show behavior.
   - **Acceptance:** for ADO, if the book action starts while the sidebar is collapsed, keep it collapsed throughout preparation and reveal the prepared Outline when the reviewer expands it later. The collapsed **Loading…** hint covers opening and preparing Preview even after Changes and Threads finish loading; the bar does not reserve space for the hint or the expanded setup controls. Keep the expanded `Opening Preview…` / `Preparing…` status and Retry; no additional animation, progress bar, or overlay is planned.
 
-- [ ] **P2 — Dock the sidebar in the host toolbar by default**
-  - **Outcome:** the collapsed sidebar sits in otherwise empty host toolbar space by default, so it does not cover the document being reviewed.
+- [ ] **P2 — Place the sidebar at the top of the page by default**
+  - **Outcome:** by default the sidebar sits in otherwise empty space at the top of the page, so it does not cover the document being reviewed.
   - **GitHub:** ✅ The default top-centre position already sits on the PR title line (GitHub v1.7.0).
-  - **ADO:** 📋 Targeted for ADO v1.5.0. Default to the Files toolbar between the file name and **Preview**.
-  - **Acceptance:** align the default position to the toolbar rather than inserting the sidebar into ADO's own toolbar markup. A first install and `Shift+T` use the docked position; a reviewer's saved dragged position is kept and not forced back. When the window is too narrow to fit between the file name and **Preview**, fall back to the floating position without covering either control. Expanding the sidebar keeps it reachable within the viewport.
+  - **ADO:** 📋 Targeted for ADO v1.5.0. Default to the top header bar, horizontally centred, matching GitHub. Docking into the Files toolbar was dropped: ADO recreates that toolbar and it has no reliable room on narrow windows.
+  - **Acceptance:** like GitHub, the sidebar starts expanded on first install and remembers when the reviewer collapses it. Position it with a fixed offset rather than inserting it into ADO's page markup. A first install and `Shift+T` use the top-centre position; a reviewer's saved dragged position is kept and not forced back. Expanding the sidebar from the top keeps it within the viewport. No narrow-window special case beyond the existing keep-visible clamping.
 
 - [ ] **P1 — Switch the next Markdown file to rich diff in virtualized large pull requests**
   - **Outcome:** reviewers of a large pull request can continue to the next Markdown file in one action instead of manually finding the file and switching its view.

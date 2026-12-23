@@ -10,6 +10,7 @@ All notable user-visible changes to the Azure DevOps browser extension are recor
 
 ### Changed
 
+- **The sidebar opens at the top center by default**, leaving more room for the file you’re reviewing. If you've moved it, your position stays put. Press **Shift+T** to return it to the default position.
 - **The book button keeps the sidebar collapsed.** It opens Markdown Preview if needed and gets Outline ready for when you expand the sidebar. The compact bar shows **Loading…** while Preview opens and gets ready for review. Press **B** to open Outline and expand the sidebar immediately.
 - **The sidebar can no longer be closed by accident.** The close button and the floating button that brought the sidebar back are gone. Collapse the sidebar to a compact bar that keeps change and thread navigation in reach. If you had hidden the sidebar before, it now comes back collapsed. The bar only widens to show the loading message while loading.
 

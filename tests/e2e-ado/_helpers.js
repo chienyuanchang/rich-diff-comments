@@ -367,18 +367,20 @@ async function setupAdoExtensionPage(page, options) {
 
   await page.goto(opts.initialUrl || FAKE_PR_URL, { waitUntil: 'domcontentloaded' });
   await page.addStyleTag({ path: path.join(EXT_ROOT, 'styles.css') });
-  await page.evaluate((sidebarOverrides) => {
-    localStorage.setItem('adrc-sidebar-state-v1', JSON.stringify(Object.assign({
-      visible: true,
-      collapsed: false,
-      tab: 'changes',
-      unresolvedOnly: false,
-      left: 744,
-      top: 8,
-      width: 420,
-      height: 620,
-    }, sidebarOverrides || {})));
-  }, opts.sidebarState || null);
+  if (opts.sidebarState !== false) {
+    await page.evaluate((sidebarOverrides) => {
+      localStorage.setItem('adrc-sidebar-state-v1', JSON.stringify(Object.assign({
+        visible: true,
+        collapsed: false,
+        tab: 'changes',
+        unresolvedOnly: false,
+        left: 744,
+        top: 8,
+        width: 420,
+        height: 620,
+      }, sidebarOverrides || {})));
+    }, opts.sidebarState || null);
+  }
   if (opts.hideInitialPreview) {
     await page.evaluate((keepPath) => {
       const url = new URL(location.href);

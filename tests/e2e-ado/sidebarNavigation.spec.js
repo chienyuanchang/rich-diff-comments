@@ -5,6 +5,20 @@ const { test, expect } = require('@playwright/test');
 const { EXT_ROOT, injectAdoExtension, setupAdoExtensionPage, waitForAdoReady } = require('./_helpers');
 const fixtures = require('./fixtures/sources');
 
+async function expectSidebarAtTopCenter(page, sidebar) {
+  const box = await sidebar.boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(4);
+  expect(box.y).toBeLessThanOrEqual(6);
+  expect(box.x + box.width / 2).toBeCloseTo(page.viewportSize().width / 2, 0);
+}
+
+test('opens the sidebar expanded at the top center with no saved layout', async ({ page }) => {
+  await setupAdoExtensionPage(page, { sidebarState: false });
+  const sidebar = page.locator('.adrc-sidebar');
+  await expect(sidebar.getByRole('button', { name: 'Collapse sidebar' })).toBeVisible();
+  await expectSidebarAtTopCenter(page, sidebar);
+});
+
 test.describe('ADO sidebar and keyboard navigation', () => {
   test.beforeEach(async ({ page }) => {
     await setupAdoExtensionPage(page);
@@ -13,6 +27,7 @@ test.describe('ADO sidebar and keyboard navigation', () => {
   test('switches all panes, keeps navigation while collapsed, and resets layout', async ({ page }) => {
     const sidebar = page.locator('.adrc-sidebar');
     await expect(sidebar.locator('.adrc-sidebar-tab[data-tab="changes"]')).toHaveClass(/adrc-sidebar-tab-active/);
+    await expect(sidebar).toHaveCSS('left', '744px');
 
     await page.keyboard.press('3');
     await expect(sidebar.locator('.adrc-sidebar-tab[data-tab="outline"]')).toHaveClass(/adrc-sidebar-tab-active/);
@@ -30,6 +45,7 @@ test.describe('ADO sidebar and keyboard navigation', () => {
     await page.keyboard.press('Shift+T');
     await expect(sidebar).not.toHaveClass(/adrc-sidebar-collapsed/);
     await expect(sidebar.locator('.adrc-sidebar-tab[data-tab="threads"]')).toHaveClass(/adrc-sidebar-tab-active/);
+    await expectSidebarAtTopCenter(page, sidebar);
     const state = await page.evaluate(() => JSON.parse(localStorage.getItem('adrc-sidebar-state-v1')));
     expect(state.visible).toBe(true);
     expect(state.collapsed).toBe(false);

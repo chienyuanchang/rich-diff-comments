@@ -2063,6 +2063,7 @@
   const SIDEBAR_MIN_WIDTH = 480;             // Match the native resize minimum in styles.css.
   const SIDEBAR_MIN_HEIGHT = 180;
   const SIDEBAR_DEFAULT_WIDTH = 520;
+  const SIDEBAR_DEFAULT_TOP = 5;
   const SIDEBAR_DEFAULT_HEIGHT = 480;
   const OUTLINE_STICKY_OFFSET = 100;         // px above heading during scroll-to
   const OUTLINE_ACTIVE_OFFSET = 140;         // px below viewport top where the "reading line" sits
@@ -2167,7 +2168,7 @@
       tab: 'changes',
       unresolvedOnly: false,
       left: null,
-      top: 80,
+      top: SIDEBAR_DEFAULT_TOP,
       width: SIDEBAR_DEFAULT_WIDTH,
       height: SIDEBAR_DEFAULT_HEIGHT
     };
@@ -2380,10 +2381,10 @@
     const height = Number(sidebarState.height) || SIDEBAR_DEFAULT_HEIGHT;
     const desiredLeft = sidebarState.left != null && Number.isFinite(Number(sidebarState.left))
       ? Number(sidebarState.left)
-      : window.innerWidth - width - 16;
+      : Math.max(0, (window.innerWidth - width) / 2);
     const desiredTop = sidebarState.top != null && Number.isFinite(Number(sidebarState.top))
       ? Number(sidebarState.top)
-      : 80;
+      : SIDEBAR_DEFAULT_TOP;
     const pos = clampSidebarPosition(desiredLeft, desiredTop, width);
     sidebarPanel.style.right = 'auto';
     sidebarPanel.style.left = pos.left + 'px';

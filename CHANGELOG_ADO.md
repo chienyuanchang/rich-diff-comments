@@ -4,8 +4,22 @@ All notable user-visible changes to the Azure DevOps browser extension are recor
 
 ## [Unreleased]
 
+## [1.5.0] — 2026-12-23
+
+### Added
+
+- **Reply and resolve an inline conversation in one step.** In Markdown Preview, you can still reply without resolving or resolve without writing a reply.
+
+### Changed
+
+- **The sidebar opens at the top center by default**, leaving more room for the file you’re reviewing. If you've moved it, your position stays put. Press **Shift+T** to return it to the default position.
+- **The book button keeps the sidebar collapsed.** It opens Markdown Preview if needed and gets Outline ready for when you expand the sidebar. The compact bar shows **Loading…** while Preview opens and gets ready for review. Press **B** to open Outline and expand the sidebar immediately.
+- **The sidebar can no longer be closed by accident.** The close button and the floating button that brought the sidebar back are gone. Collapse the sidebar to a compact bar that keeps change and thread navigation in reach. If you had hidden the sidebar before, it now comes back collapsed. The bar only widens to show the loading message while loading.
+
 ### Fixed
 
+- **The sidebar now opens on pull requests that use a `visualstudio.com` organization address.** Changes, Threads, and Markdown Preview work without switching to a `dev.azure.com` link.
+- **The sidebar remembers its smaller size.** After you resize the expanded sidebar, it keeps the new size when you collapse and reopen it or reload the pull request.
 - **Comments land on the right line when text mentions names with underscores.** Paragraphs in Preview that include inline code or words like `snake_case` no longer send new comments to a later line, and the paragraphs after them stay correctly placed too.
 
 ## [1.4.0] — 2026-09-23

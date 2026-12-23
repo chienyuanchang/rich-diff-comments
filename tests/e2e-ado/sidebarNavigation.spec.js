@@ -1,8 +1,23 @@
 'use strict';
 
+const path = require('node:path');
 const { test, expect } = require('@playwright/test');
-const { setupAdoExtensionPage, waitForAdoReady } = require('./_helpers');
+const { EXT_ROOT, injectAdoExtension, setupAdoExtensionPage, waitForAdoReady } = require('./_helpers');
 const fixtures = require('./fixtures/sources');
+
+async function expectSidebarAtTopCenter(page, sidebar) {
+  const box = await sidebar.boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(4);
+  expect(box.y).toBeLessThanOrEqual(6);
+  expect(box.x + box.width / 2).toBeCloseTo(page.viewportSize().width / 2, 0);
+}
+
+test('opens the sidebar expanded at the top center with no saved layout', async ({ page }) => {
+  await setupAdoExtensionPage(page, { sidebarState: false });
+  const sidebar = page.locator('.adrc-sidebar');
+  await expect(sidebar.getByRole('button', { name: 'Collapse sidebar' })).toBeVisible();
+  await expectSidebarAtTopCenter(page, sidebar);
+});
 
 test.describe('ADO sidebar and keyboard navigation', () => {
   test.beforeEach(async ({ page }) => {
@@ -12,6 +27,7 @@ test.describe('ADO sidebar and keyboard navigation', () => {
   test('switches all panes, keeps navigation while collapsed, and resets layout', async ({ page }) => {
     const sidebar = page.locator('.adrc-sidebar');
     await expect(sidebar.locator('.adrc-sidebar-tab[data-tab="changes"]')).toHaveClass(/adrc-sidebar-tab-active/);
+    await expect(sidebar).toHaveCSS('left', '744px');
 
     await page.keyboard.press('3');
     await expect(sidebar.locator('.adrc-sidebar-tab[data-tab="outline"]')).toHaveClass(/adrc-sidebar-tab-active/);
@@ -29,12 +45,25 @@ test.describe('ADO sidebar and keyboard navigation', () => {
     await page.keyboard.press('Shift+T');
     await expect(sidebar).not.toHaveClass(/adrc-sidebar-collapsed/);
     await expect(sidebar.locator('.adrc-sidebar-tab[data-tab="threads"]')).toHaveClass(/adrc-sidebar-tab-active/);
+    await expectSidebarAtTopCenter(page, sidebar);
     const state = await page.evaluate(() => JSON.parse(localStorage.getItem('adrc-sidebar-state-v1')));
     expect(state.visible).toBe(true);
     expect(state.collapsed).toBe(false);
     expect(state.tab).toBe('threads');
     expect(state.width).toBe(520);
     expect(state.height).toBe(480);
+  });
+
+  test('the b shortcut still expands a collapsed sidebar and shows Outline', async ({ page }) => {
+    const sidebar = page.locator('.adrc-sidebar');
+    const toggle = sidebar.getByRole('button', { name: 'Collapse sidebar' });
+    await toggle.click();
+    await expect(sidebar.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+
+    await page.keyboard.press('b');
+
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(sidebar.getByRole('tab', { name: /^Outline/, selected: true })).toBeVisible();
   });
 
   test('does not hijack sidebar shortcuts while the user is typing', async ({ page }) => {
@@ -190,5 +219,102 @@ test.describe('ADO sidebar and keyboard navigation', () => {
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('adrc-sidebar-state-v1')));
     expect(stored.left).toBeCloseTo(after.x, 0);
     expect(stored.top).toBeCloseTo(after.y, 0);
+  });
+});
+
+test('remembers a smaller expanded sidebar after collapsing and reloading', async ({ page }) => {
+  await setupAdoExtensionPage(page, {
+    sidebarState: { left: 100, top: 80, width: 520, height: 340 },
+  });
+  const sidebar = page.locator('.adrc-sidebar');
+  const toggle = sidebar.locator('.adrc-sidebar-collapse');
+  const savedSize = () => page.evaluate(() => {
+    const { width, height } = JSON.parse(localStorage.getItem('adrc-sidebar-state-v1'));
+    return { width, height };
+  });
+  const resizeBy = async (dx, dy) => {
+    const box = await sidebar.boundingBox();
+    const x = box.x + box.width - 3;
+    const y = box.y + box.height - 3;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 5 });
+    await page.mouse.up();
+  };
+
+  await resizeBy(240, 120);
+  await expect.poll(savedSize).toEqual({ width: 760, height: 460 });
+  await resizeBy(-320, -160);
+  expect(await sidebar.boundingBox()).toMatchObject({ width: 480, height: 300 });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(sidebar).toHaveCSS('width', '480px');
+  await expect(sidebar).toHaveCSS('height', '300px');
+
+  // Reload straight after another resize, without first collapsing the sidebar.
+  await resizeBy(0, -70);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.addStyleTag({ path: path.join(EXT_ROOT, 'styles.css') });
+  await injectAdoExtension(page);
+  await expect(sidebar).toHaveCSS('width', '480px');
+  await expect(sidebar).toHaveCSS('height', '230px');
+});
+
+test.describe('ADO sidebar always stays reachable', () => {
+  test('a previously hidden sidebar comes back collapsed with no dismiss button or launcher', async ({ page }) => {
+    await setupAdoExtensionPage(page, { sidebarState: { visible: false, collapsed: false, tab: 'threads' } });
+    const sidebar = page.locator('.adrc-sidebar');
+    await expect(sidebar).toBeVisible();
+    await expect(sidebar).toHaveClass(/adrc-sidebar-collapsed/);
+    await expect(page.locator('.adrc-sidebar-hide')).toHaveCount(0);
+    await expect(page.locator('.adrc-sidebar-launcher')).toHaveCount(0);
+
+    await page.keyboard.press('t');
+    await expect(sidebar).not.toHaveClass(/adrc-sidebar-collapsed/);
+    const state = await page.evaluate(() => JSON.parse(localStorage.getItem('adrc-sidebar-state-v1')));
+    expect(state.visible).toBe(true);
+    expect(state.collapsed).toBe(false);
+    expect(state.tab).toBe('threads');
+  });
+
+  test('the collapsed bar only makes room for the loading hint while it is visible', async ({ page }) => {
+    await setupAdoExtensionPage(page, { sidebarState: { collapsed: true, left: 400 } });
+    const sidebar = page.locator('.adrc-sidebar');
+    const hint = sidebar.locator('.adrc-sidebar-loading-hint');
+    const measure = () => page.evaluate(() => {
+      const panel = document.querySelector('.adrc-sidebar');
+      const header = panel.querySelector('.adrc-sidebar-header');
+      return {
+        width: panel.getBoundingClientRect().width,
+        overflow: header.scrollWidth - header.clientWidth,
+        spacer: panel.querySelector('.adrc-sidebar-header-spacer').getBoundingClientRect().width,
+      };
+    });
+    await expect(hint).toBeHidden();
+    const idle = await measure();
+    expect(idle.overflow).toBeLessThanOrEqual(0);
+    expect(idle.width).toBeLessThan(520);
+    expect(idle.spacer).toBeLessThanOrEqual(2);
+
+    await page.evaluate(() => document.querySelector('.adrc-sidebar-loading-hint')
+      .classList.add('adrc-sidebar-loading-hint-visible'));
+    await expect(hint).toBeVisible();
+    const loading = await measure();
+    const hintBox = await hint.boundingBox();
+    expect(loading.width - idle.width).toBeGreaterThanOrEqual(hintBox.width - 4);
+    expect(loading.overflow).toBeLessThanOrEqual(0);
+    expect(loading.spacer).toBeGreaterThanOrEqual(hintBox.width - 4);
+
+    await page.evaluate(() => document.querySelector('.adrc-sidebar-loading-hint')
+      .classList.remove('adrc-sidebar-loading-hint-visible'));
+    await expect(hint).toBeHidden();
+    expect((await measure()).width).toBe(idle.width);
+
+    await page.evaluate(() => document.querySelectorAll('.adrc-sidebar-nav-count span')
+      .forEach((span) => { span.textContent = '123/456 (7890)'; }));
+    const large = await measure();
+    expect(large.overflow).toBeLessThanOrEqual(0);
+    expect(large.width).toBeGreaterThan(idle.width);
   });
 });

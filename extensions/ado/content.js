@@ -2466,7 +2466,16 @@
     const activePath = currentFilePath();
     const targetPath = firstRenderableMarkdownPath();
     const pending = readPendingThreadJump() || readPendingChangeJump() || readPendingOutlineJump();
-    if (pending?.requirePreview && !previewVisible) {
+    const openingPreview = !previewVisible && pending?.requirePreview === true;
+    const preparingPreview = previewVisible &&
+      (currentPreviewInitStatus === 'idle' || currentPreviewInitStatus === 'loading');
+    const loadingCatalogs = sidebarChangesStatus === 'idle' || sidebarChangesStatus === 'loading' ||
+      sidebarThreadsStatus === 'idle' || sidebarThreadsStatus === 'loading';
+    sidebarPanel.querySelector('.adrc-sidebar-loading-hint')?.classList.toggle(
+      'adrc-sidebar-loading-hint-visible', openingPreview || preparingPreview || loadingCatalogs
+    );
+
+    if (openingPreview) {
       setup.hidden = false;
       message.textContent = `Switching ${pending.path} to Markdown Preview…`;
       button.textContent = 'Opening Preview…';
@@ -2482,7 +2491,7 @@
     setup.hidden = false;
     button.disabled = false;
     button.dataset.action = 'open';
-    if (previewVisible && (currentPreviewInitStatus === 'idle' || currentPreviewInitStatus === 'loading')) {
+    if (preparingPreview) {
       message.textContent = `Preparing Markdown review for ${activePath || 'the selected file'}…`;
       button.textContent = 'Preparing…';
       button.disabled = true;
@@ -2797,16 +2806,6 @@
   function updateSidebarNavigation() {
     if (!sidebarPanel) return;
 
-    const loadingHint = sidebarPanel.querySelector('.adrc-sidebar-loading-hint');
-    if (loadingHint) {
-      const isLoading = sidebarChangesStatus === 'idle' || sidebarChangesStatus === 'loading' ||
-        sidebarThreadsStatus === 'idle' || sidebarThreadsStatus === 'loading';
-      loadingHint.classList.toggle(
-        'adrc-sidebar-loading-hint-visible',
-        sidebarState?.collapsed === true && isLoading
-      );
-    }
-
     const activePath = currentFilePath() || currentFilePathCached;
     const GRDC = window.GRDC || {};
     const buildCounter = typeof GRDC.buildScopedCounterState === 'function'
@@ -2994,6 +2993,7 @@
       .filter(Boolean);
     renderThreadsSidebar();
     renderOutlineRows();
+    updateSidebarSetupState();
   }
 
   function loadSidebarThreadInventory(options) {
@@ -3005,6 +3005,7 @@
     if (sidebarThreadsLoadPromise) return sidebarThreadsLoadPromise;
     sidebarThreadsStatus = 'loading';
     renderThreadsSidebar();
+    updateSidebarSetupState();
     updateSidebarNavigation();
     const generation = ++sidebarThreadsLoadGeneration;
     const request = resolveIdsOnce()
@@ -3029,6 +3030,7 @@
           sidebarThreadsReady = false;
           sidebarThreadsStatus = 'error';
           renderThreadsSidebar();
+          updateSidebarSetupState();
           updateSidebarNavigation();
         }
         console.warn(`${LOG} sidebar thread inventory unavailable:`, err);
@@ -4838,6 +4840,7 @@
     if (prChangesPromise) return prChangesPromise;
     sidebarChangesStatus = 'loading';
     sidebarChangesError = '';
+    updateSidebarSetupState();
     const requestVersion = ++changesGeneration;
     const priorKey = readPendingChangeJump()?.key ||
       sidebarChangeStops[sidebarActiveChangeIndex]?.key ||

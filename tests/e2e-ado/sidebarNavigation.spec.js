@@ -222,27 +222,38 @@ test.describe('ADO sidebar always stays reachable', () => {
     expect(state.tab).toBe('threads');
   });
 
-  test('the collapsed bar fits its controls and keeps its width while loading', async ({ page }) => {
+  test('the collapsed bar only makes room for the loading hint while it is visible', async ({ page }) => {
     await setupAdoExtensionPage(page, { sidebarState: { collapsed: true, left: 400 } });
     const sidebar = page.locator('.adrc-sidebar');
+    const hint = sidebar.locator('.adrc-sidebar-loading-hint');
     const measure = () => page.evaluate(() => {
       const panel = document.querySelector('.adrc-sidebar');
       const header = panel.querySelector('.adrc-sidebar-header');
       return {
         width: panel.getBoundingClientRect().width,
         overflow: header.scrollWidth - header.clientWidth,
+        spacer: panel.querySelector('.adrc-sidebar-header-spacer').getBoundingClientRect().width,
       };
     });
+    await expect(hint).toBeHidden();
     const idle = await measure();
     expect(idle.overflow).toBeLessThanOrEqual(0);
     expect(idle.width).toBeLessThan(520);
+    expect(idle.spacer).toBeLessThanOrEqual(2);
 
     await page.evaluate(() => document.querySelector('.adrc-sidebar-loading-hint')
       .classList.add('adrc-sidebar-loading-hint-visible'));
-    await expect(sidebar.locator('.adrc-sidebar-loading-hint')).toBeVisible();
+    await expect(hint).toBeVisible();
     const loading = await measure();
-    expect(loading.width).toBe(idle.width);
+    const hintBox = await hint.boundingBox();
+    expect(loading.width - idle.width).toBeGreaterThanOrEqual(hintBox.width - 4);
     expect(loading.overflow).toBeLessThanOrEqual(0);
+    expect(loading.spacer).toBeGreaterThanOrEqual(hintBox.width - 4);
+
+    await page.evaluate(() => document.querySelector('.adrc-sidebar-loading-hint')
+      .classList.remove('adrc-sidebar-loading-hint-visible'));
+    await expect(hint).toBeHidden();
+    expect((await measure()).width).toBe(idle.width);
 
     await page.evaluate(() => document.querySelectorAll('.adrc-sidebar-nav-count span')
       .forEach((span) => { span.textContent = '123/456 (7890)'; }));

@@ -308,7 +308,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
   - **Outcome:** reviewers can prepare the rendered review surface without losing their compact sidebar layout.
   - **GitHub:** ✅ GitHub v1.13.0. The book action prepares Outline without expanding a collapsed sidebar, and long rich-diff finishing phases show continuous activity.
   - **ADO:** 📋 Targeted for ADO v1.5.0. A book click preserves the collapsed sidebar while selecting and preparing Outline; the `b` shortcut retains its existing expand-and-show behavior.
-  - **Acceptance:** for ADO, if the book action starts while the sidebar is collapsed, keep it collapsed throughout preparation and reveal the prepared Outline when the reviewer expands it later. Keep the existing collapsed **Loading…** hint and expanded `Opening Preview…` / `Preparing…` status and Retry; ADO opens one file at a time, so no additional animation, progress bar, or overlay is planned unless live testing shows reviewers cannot tell that preparation is still running.
+  - **Acceptance:** for ADO, if the book action starts while the sidebar is collapsed, keep it collapsed throughout preparation and reveal the prepared Outline when the reviewer expands it later. The collapsed **Loading…** hint covers opening and preparing Preview even after Changes and Threads finish loading; the bar does not reserve space for the hint or the expanded setup controls. Keep the expanded `Opening Preview…` / `Preparing…` status and Retry; no additional animation, progress bar, or overlay is planned.
 
 - [ ] **P2 — Dock the sidebar in the host toolbar by default**
   - **Outcome:** the collapsed sidebar sits in otherwise empty host toolbar space by default, so it does not cover the document being reviewed.

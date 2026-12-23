@@ -491,18 +491,17 @@ body.adrc-dragging {
   resize: none;
 }
 
-/* Reserve room for the loading hint so the bar does not change width when it appears. */
-.adrc-sidebar-collapsed .adrc-sidebar-header-spacer {
-  flex: 0 0 auto;
-  min-width: 56px;
-}
-
 .adrc-sidebar-collapsed .adrc-sidebar-body {
   display: none;
 }
 
 .adrc-sidebar-collapsed .adrc-sidebar-tabs {
   display: none;
+}
+
+.adrc-sidebar-collapsed .adrc-sidebar-header-spacer {
+  flex: 0 0 auto;
+  min-width: 0;
 }
 
 .adrc-sidebar-collapsed .adrc-sidebar-header {
@@ -740,7 +739,8 @@ body.adrc-dragging {
   flex-shrink: 0;
 }
 
-.adrc-sidebar-setup[hidden] {
+.adrc-sidebar-setup[hidden],
+.adrc-sidebar-collapsed .adrc-sidebar-setup {
   display: none !important;
 }
 

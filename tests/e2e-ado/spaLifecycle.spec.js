@@ -232,7 +232,7 @@ test.describe('ADO SPA lifecycle and cross-file navigation', () => {
     expect((await page.evaluate(() => window.ADORC_probe.viewMode())).currentMode).toBe('preview');
   });
 
-  test('book button prepares Outline and opens Preview without expanding the sidebar', async ({ page }) => {
+  test('book button shows loading while opening Preview with Changes and Threads already loaded', async ({ page }) => {
     const { server } = await setupAdoExtensionPage(page, {
       hideInitialPreview: true,
       keepInitialPathWithoutPreview: true,
@@ -241,14 +241,37 @@ test.describe('ADO SPA lifecycle and cross-file navigation', () => {
     });
     const sidebar = page.locator('.adrc-sidebar');
     const toggle = sidebar.locator('.adrc-sidebar-collapse');
+    const hint = sidebar.locator('.adrc-sidebar-loading-hint');
     const outlineTab = sidebar.locator('[data-tab="outline"]');
     const outlineHeading = sidebar.locator('.adrc-outline-body').getByText('Design Review', { exact: true });
 
+    await expect.poll(() => page.evaluate(() => window.ADORC_probe.startup().changesStatus)).toBe('ready');
+    await expect(sidebar.locator('[data-count="threads"]')).toHaveText(String(userThreadCount(server.threads)));
+    await expect(hint).toBeHidden();
+    await expect(sidebar.locator('.adrc-sidebar-setup')).toBeHidden();
+    const sidebarBox = await sidebar.boundingBox();
+    const filterBox = await sidebar.locator('.adrc-sidebar-filter').boundingBox();
+    expect(sidebarBox.x + sidebarBox.width - filterBox.x - filterBox.width).toBeLessThan(10);
+
+    // Let the extension select Preview, but defer the fixture's response until
+    // after the loading hint is checked.
+    await page.locator('.bolt-split-button-option').evaluate((trigger) => {
+      trigger.addEventListener('click', () => {
+        const previewOption = document.querySelector('.fixture-view-options [role="menuitem"]:last-child');
+        previewOption.addEventListener('click', (event) => event.stopImmediatePropagation(), { capture: true, once: true });
+      }, { once: true });
+    });
     await sidebar.getByRole('button', { name: 'Show Outline' }).click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(outlineTab).toHaveAttribute('aria-selected', 'true');
+    const previewOption = page.getByRole('menuitem', { name: 'Preview', exact: true });
+    await expect(previewOption).toBeVisible();
+    await expect(hint).toBeVisible();
+    await expect(hint).toHaveText('Loading…');
+    await previewOption.click();
 
     await waitForAdoReady(page, fixtures.DESIGN_PATH, userThreadCount(server.threads));
+    await expect(hint).toBeHidden();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(outlineHeading).toBeHidden();
 

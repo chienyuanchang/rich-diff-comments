@@ -2510,8 +2510,7 @@
     });
   }
 
-  function showOutlineAndEnsurePreview() {
-    showSidebar('outline');
+  function ensureOutlinePreview() {
     const targetPath = firstRenderableMarkdownPath();
     if (!targetPath || hasVisibleMarkdownPreview()) return;
     savePendingOutlineJump({ path: targetPath, key: null });
@@ -2613,7 +2612,10 @@
       saveSidebarState({ collapsed: !sidebarState.collapsed });
       applySidebarState();
     });
-    panel.querySelector('.adrc-sidebar-outline-shortcut').addEventListener('click', showOutlineAndEnsurePreview);
+    panel.querySelector('.adrc-sidebar-outline-shortcut').addEventListener('click', () => {
+      setSidebarTab('outline');
+      ensureOutlinePreview();
+    });
     panel.querySelector('.adrc-sidebar-hide').addEventListener('click', hideSidebar);
     panel.querySelector('.adrc-sidebar-filter').addEventListener('click', () => {
       saveSidebarState({ unresolvedOnly: !sidebarState.unresolvedOnly, tab: 'threads' });
@@ -5603,7 +5605,8 @@
   }
 
   function showOutlinePanel() {
-    showOutlineAndEnsurePreview();
+    showSidebar('outline');
+    ensureOutlinePreview();
   }
 
   function hideOutlinePanel() {

@@ -233,6 +233,31 @@ test.describe('ADO SPA lifecycle and cross-file navigation', () => {
     expect((await page.evaluate(() => window.ADORC_probe.viewMode())).currentMode).toBe('preview');
   });
 
+  test('book button prepares Outline and opens Preview without expanding the sidebar', async ({ page }) => {
+    const { server } = await setupAdoExtensionPage(page, {
+      hideInitialPreview: true,
+      keepInitialPathWithoutPreview: true,
+      waitForReady: false,
+      sidebarState: { collapsed: true },
+    });
+    const sidebar = page.locator('.adrc-sidebar');
+    const toggle = sidebar.locator('.adrc-sidebar-collapse');
+    const outlineTab = sidebar.locator('[data-tab="outline"]');
+    const outlineHeading = sidebar.locator('.adrc-outline-body').getByText('Design Review', { exact: true });
+
+    await sidebar.getByRole('button', { name: 'Show Outline' }).click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(outlineTab).toHaveAttribute('aria-selected', 'true');
+
+    await waitForAdoReady(page, fixtures.DESIGN_PATH, userThreadCount(server.threads));
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(outlineHeading).toBeHidden();
+
+    await toggle.click();
+    await expect(outlineTab).toHaveAttribute('aria-selected', 'true');
+    await expect(outlineHeading).toBeVisible();
+  });
+
   test('orphaned Markdown pending jump releases the Preview action', async ({ page }) => {
     await setupAdoExtensionPage(page);
     await page.evaluate((stalePath) => {

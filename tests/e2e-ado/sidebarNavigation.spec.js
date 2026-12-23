@@ -37,6 +37,18 @@ test.describe('ADO sidebar and keyboard navigation', () => {
     expect(state.height).toBe(480);
   });
 
+  test('the b shortcut still expands a collapsed sidebar and shows Outline', async ({ page }) => {
+    const sidebar = page.locator('.adrc-sidebar');
+    const toggle = sidebar.getByRole('button', { name: 'Collapse sidebar' });
+    await toggle.click();
+    await expect(sidebar.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+
+    await page.keyboard.press('b');
+
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(sidebar.getByRole('tab', { name: /^Outline/, selected: true })).toBeVisible();
+  });
+
   test('does not hijack sidebar shortcuts while the user is typing', async ({ page }) => {
     const sidebar = page.locator('.adrc-sidebar');
     const before = await page.evaluate(() => window.ADORC_probe.sidebar().state);

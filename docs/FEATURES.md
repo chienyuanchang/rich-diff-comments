@@ -58,20 +58,24 @@ The targets version and release independently. These lists summarize the intende
 
 - [ ] **Remove full sidebar dismissal and its restore launcher** — keep the sidebar's discoverable collapse/expand behavior instead of allowing it to enter a fully hidden state. Preserve the existing keyboard toggle and saved layout preferences.
 - [ ] **Keep Outline preparation from expanding a collapsed sidebar** — let the book action select and prepare Outline in the background while preserving the reviewer's collapsed layout; keep the `b` shortcut's existing expand-and-show behavior.
-- [ ] **Show non-blocking Preview preparation progress** — keep the page usable while the collapsed or expanded sidebar shows stable, visibly active feedback for opening Preview, preparing review data, or finding files.
-- [ ] **Keep change highlights aligned after an automatic table of contents** — ensure generated contents links do not receive highlights intended for edited document sections.
+- [ ] **Reply and resolve from an inline conversation** — add **Reply and resolve** beside **Reply** in the inline reply editor, matching GitHub v1.17.0, while keeping standalone **Resolve**.
+- [ ] **Dock the sidebar in the Files toolbar by default** — place the sidebar's default position in the empty toolbar space between the file name and **Preview**, so it no longer covers Markdown content. Keep a saved custom position, and fall back to the floating position when the toolbar is too narrow.
+- [x] **Keep comment lines accurate around underscores and inline code** — shared fix already merged ([PR #31](https://github.com/chienyuanchang/rich-diff-comments/pull/31)); ships with this release.
+
+Dock validation: check in a real ADO pull request that Changes, Threads, and Outline jumps leave their targets visible below the sticky toolbar and clear of the sidebar. Adjust the existing scroll offset only if a target is obscured.
 
 ### Azure DevOps v1.6.0
 
 - [ ] **Collapse or expand all inline conversations** — add a Threads-toolbar toggle scoped to the current Markdown Preview while keeping comment badges and markers visible.
+- [ ] **Hide resolved conversations throughout Preview** — leading parity candidate for v1.6.0, not committed scope. Put **Show resolved comments** in **View options** and keep Threads, inline markers, and counts in sync.
 
 ### Azure DevOps — parity candidates
 
-These are candidates for later releases, not additions to the v1.5.0 or v1.6.0 scope above. Preview and origin differences may require different behavior from GitHub.
+These candidates have no assigned release. Preview and origin differences may require different behavior from GitHub.
 
-- [ ] **Listen to changes** — investigate read-aloud playback for ADO's Changes list, including safe cross-file navigation and online-voice privacy.
-- [ ] **Discover feature updates** — show ADO's own release notes and unread indicator in the sidebar.
-- [ ] **Hide resolved conversations throughout Preview** — align the filter and View options experience with GitHub while retaining ADO's Preview-specific behavior.
+- [ ] **Discover feature updates** — revisit after the dock layout is stable. Show ADO's own release notes behind a **?** button with an unread dot, never open them automatically, and allow hiding the button in **View options**.
+- [ ] **Listen to changes** — revisit if reviewers ask for it. First validate cross-file Preview readiness, behavior for deleted or unavailable content, and online-voice privacy.
+- [ ] **Keep settings across account switches** — first verify whether an ADO account switch actually resets saved sidebar layout or preferences. Do not migrate storage without a reproduced problem.
 - [ ] **Keep sidebar list position while resizing** — verify the ADO experience against GitHub before deciding whether a fix is needed.
 - [ ] **Confirm frontmatter line mapping** — validate ADO Preview and comment placement before claiming GitHub parity.
 
@@ -168,7 +172,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
 - [ ] **P1 — Preserve GitHub extension settings across account switches**
   - **Outcome:** switching GitHub accounts does not reset the reviewer's saved extension preferences or What's new read state.
   - **GitHub:** ✅ GitHub v1.17.1.
-  - **ADO:** 📋 Investigate whether account switching or clearing site data causes the same issue before deciding on parity.
+  - **ADO:** 📋 Verify on a real account switch whether the saved sidebar layout or preferences reset. Do not migrate storage unless the problem is reproduced.
   - **Acceptance:** keep GitHub settings in extension-owned storage, shared across accounts in the same browser profile. Load them before showing the sidebar and migrate surviving legacy values without replacing saved extension values. What's new and Listening controls update in open tabs. Clearing GitHub site data no longer resets saved settings; previously erased values cannot be recovered.
 
 - [ ] **P1 — Keep comment line mapping accurate after YAML frontmatter**
@@ -186,7 +190,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
 - [ ] **P1 — Keep ADO change highlights aligned after generated tables of contents**
   - **Outcome:** changes below an ADO-generated table of contents remain highlighted on the content that actually changed.
   - **GitHub:** — ADO's `[[_TOC_]]` syntax has no equivalent rendered surface here.
-  - **ADO:** 📋 Targeted for ADO v1.5.0; verify the reported offset in Preview fixtures and a live ADO pull request before release.
+  - **ADO:** ⏳ Not reproduced. A 2026-12-23 live ADO test with the released mapper highlighted only the edited paragraph below `[[_TOC_]]`; no release is assigned unless new evidence appears.
   - **Acceptance:** cover a source file containing `[[_TOC_]]` and the corresponding rendered Preview contents; changed blocks below the generated contents list retain their correct highlights and source-line anchors, while files without a generated contents list remain unchanged.
 
 - [ ] **P2 — Comment on deleted lines**
@@ -212,7 +216,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
 - [ ] **P2 — Hide resolved conversations throughout rendered review**
   - **Outcome:** reviewers can focus on outstanding feedback without resolved conversation bodies, badges, or markers interrupting the document.
   - **GitHub:** ✅ GitHub v1.14.0.
-  - **ADO:** △ The existing Unresolved only control filters the Threads list; broader filtering and View options are planned, with no release assigned.
+  - **ADO:** △ The existing Unresolved only control filters the Threads list. Broader filtering through **View options** is the leading v1.6.0 parity candidate, not committed scope.
   - **ADO acceptance:** expose the existing saved filter as a positive **Show resolved comments** checkbox in a header **View options** menu, aligned with GitHub's gear and hidden-content indicator; replace the existing Threads-only filter control. Apply the filter to Threads cards, inline conversation bodies and badges, table-row and code-line markers, range highlights, navigation counts, and Outline conversation counts. Shared markers include only unresolved conversations and disappear when none remain. Resolving a conversation while filtered hides it immediately; showing resolved comments restores their prior expansion state unless a resolution action changed it. Preserve drafts, resolution state, the selected tab, and the existing saved preference across Preview rebuilds and file switches.
   - **Options scope:** support keyboard focus, Escape and outside-click dismissal. Offer **Restore defaults** for supported options without resetting sidebar layout or unrelated preferences. Do not copy GitHub's removed-content or auto-render switches: ADO Preview already omits removed prose and stays open across file selections.
 
@@ -241,7 +245,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
 - [ ] **P2 — Reply and resolve from an inline conversation**
   - **Outcome:** reviewers can resolve without replying, reply without changing the thread state, or post a reply and resolve in one action.
   - **GitHub:** ✅ GitHub v1.17.0.
-  - **ADO:** 📋 Combined action planned; inline Reply and Resolve already ship.
+  - **ADO:** 📋 Targeted for ADO v1.5.0; inline Reply and Resolve already ship.
   - **Acceptance:** keep standalone **Resolve** in the existing unresolved conversation's footer when the reply editor is closed. In the open editor, make **Reply** the primary action and **Reply and resolve** a secondary action for unresolved threads when both actions are permitted. Require nonblank text to submit either. Keep the existing reopen action for resolved threads. No changes to the new-comment editor or Threads sidebar controls.
   - **Failure handling:** reuse the verified [GitHub reply and resolve paths](./github/DEV_NOTES.md#reply--resolve-endpoints-both-verified) and [ADO thread actions](./ado/ADO_DEV_NOTES.md#thread--comment-shape). Post first and only resolve after posting succeeds. If posting fails, preserve the draft and leave the thread unresolved. If only resolution fails, show that the reply was posted and let the reviewer retry resolution without reposting.
 
@@ -282,14 +286,14 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
 - [ ] **P2 — Listen to changes**
   - **Outcome:** reviewers can optionally hear Markdown changes read aloud, follow the current sentence, and navigate changes and sentences while retaining control of the page.
   - **GitHub:** ✅ GitHub v1.16.0.
-  - **ADO:** 📋 Parity candidate; version not yet decided. Its PR-wide Changes list and single-file Preview require ADO-specific navigation and speech mapping.
+  - **ADO:** 📋 Deferred until there is reviewer demand; no release assigned. Its PR-wide Changes list and single-file Preview require ADO-specific navigation and speech mapping.
   - **Shared acceptance:** Listening is off by default. Provide voice and speed choices, sentence navigation, and visible speech errors; prefer browser-reported on-device voices and require separate opt-in with a privacy notice for online voices. Sync Listening, voice, speed, and online-voice preferences across open tabs on the same origin and browser profile; disabling Listening or online voices stops playback in the other tabs. Manual scrolling pauses automatic following until explicit Listening navigation resumes it.
   - **ADO validation before implementation:** define behavior for removed, deleted-file, renamed, and unavailable stops without inventing removed Preview content. Verify cross-file playback against ADO's asynchronous file selection and Preview remounts; never read stale content or include injected comment UI. Decide how automatic playback crosses files without pulling a reviewer away after manual scrolling.
 
 - [ ] **P2 — Make new features discoverable after an update**
   - **Outcome:** reviewers discover notable new features after an automatic update and can revisit recent release details later.
   - **GitHub:** ✅ GitHub v1.16.0 introduced announcements and history; ✅ GitHub v1.17.0 replaces automatic opening with an unread dot and adds **Show What's new**.
-  - **ADO:** 📋 Parity candidate; version not yet decided. Use ADO's own changelog and independent feature-announcement version. Do not add an opt-out before What's new is available.
+  - **ADO:** 📋 Parity candidate after the dock layout is stable; no release assigned. Use ADO's own changelog and independent feature-announcement version. Do not add an opt-out before What's new is available.
   - **Acceptance:** show a red unread dot on the sidebar **?** button when a feature announcement is unread. Never open the panel automatically, including on first install. Clicking **?** opens the changelog and clears the indicator; **×** closes it. Show the complete changelog for up to the latest five releases, newest first, including bug-fix-only releases without triggering a new unread dot. Sync unread state across open tabs on the same origin and browser profile. Preserve the selected tab and drafts, and bundle the notes locally without external requests or new permissions.
   - **Setting:** add a checked-by-default **Show What's new** checkbox under **View options**. Unchecking it hides the sidebar **?** button and its unread dot and closes the panel if open; the toolbar narrows to fit unless the reviewer has resized it wider. Save the choice across visits and sync it across open tabs in the same browser profile. Checking it again restores the button and any unread dot without opening the panel or marking an announcement as read.
   - **Sidebar layout:** Opening **?** from a collapsed sidebar temporarily expands it. Closing with **×** or hiding the notes in View options restores the collapsed layout without changing the saved preference. If the sidebar was already expanded, it stays expanded.
@@ -300,11 +304,17 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
   - **ADO:** △ Resizing and layout persistence exist; list-position preservation during resize has not been validated in an ADO fixture.
   - **Validation:** check long, scrollable lists in all three panes while changing sidebar height and width. Preserve existing layout persistence and make an implementation change only if ADO does not already retain the reading position.
 
-- [ ] **P1 — Preserve sidebar state and show active feedback while preparing rendered views**
-  - **Outcome:** reviewers can prepare the rendered review surface without losing their compact sidebar layout and can see that longer setup phases are still active.
+- [ ] **P1 — Preserve sidebar state while preparing rendered views**
+  - **Outcome:** reviewers can prepare the rendered review surface without losing their compact sidebar layout.
   - **GitHub:** ✅ GitHub v1.13.0. The book action prepares Outline without expanding a collapsed sidebar, and long rich-diff finishing phases show continuous activity.
-  - **ADO:** 📋 Targeted for ADO v1.5.0. A book click preserves the collapsed sidebar while selecting and preparing Outline; the `b` shortcut retains its existing expand-and-show behavior. Preparation remains non-blocking and reports progress within both collapsed and expanded sidebar layouts.
-  - **Acceptance:** for ADO, do not add a modal overlay or block page interaction during Preview preparation. Show compact animated activity in the collapsed sidebar and fixed-width animated feedback for `Opening Preview…`, `Preparing…`, and `Finding files…` in the expanded sidebar, keeping visible status text stable for assistive technology. Stop the animation at ready or error states. If the book action starts while the sidebar is collapsed, keep it collapsed throughout preparation and reveal the prepared Outline when the reviewer expands it later.
+  - **ADO:** 📋 Targeted for ADO v1.5.0. A book click preserves the collapsed sidebar while selecting and preparing Outline; the `b` shortcut retains its existing expand-and-show behavior.
+  - **Acceptance:** for ADO, if the book action starts while the sidebar is collapsed, keep it collapsed throughout preparation and reveal the prepared Outline when the reviewer expands it later. Keep the existing collapsed **Loading…** hint and expanded `Opening Preview…` / `Preparing…` status and Retry; ADO opens one file at a time, so no additional animation, progress bar, or overlay is planned unless live testing shows reviewers cannot tell that preparation is still running.
+
+- [ ] **P2 — Dock the sidebar in the host toolbar by default**
+  - **Outcome:** the collapsed sidebar sits in otherwise empty host toolbar space by default, so it does not cover the document being reviewed.
+  - **GitHub:** ✅ The default top-centre position already sits on the PR title line (GitHub v1.7.0).
+  - **ADO:** 📋 Targeted for ADO v1.5.0. Default to the Files toolbar between the file name and **Preview**.
+  - **Acceptance:** align the default position to the toolbar rather than inserting the sidebar into ADO's own toolbar markup. A first install and `Shift+T` use the docked position; a reviewer's saved dragged position is kept and not forced back. When the window is too narrow to fit between the file name and **Preview**, fall back to the floating position without covering either control. Expanding the sidebar keeps it reachable within the viewport.
 
 - [ ] **P1 — Switch the next Markdown file to rich diff in virtualized large pull requests**
   - **Outcome:** reviewers of a large pull request can continue to the next Markdown file in one action instead of manually finding the file and switching its view.

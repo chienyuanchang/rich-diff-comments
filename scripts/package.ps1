@@ -1,7 +1,7 @@
 ﻿# Usage:  .\scripts\package.ps1 [-Target github|ado] [-Output path/to/package.zip]
 #
 # Builds a publish-ready zip for Chrome Web Store / Edge Add-ons.
-# Pass -Target github -Firefox for the separate Firefox desktop AMO package.
+# Pass -Firefox for the selected target's separate Firefox desktop AMO package.
 #
 # Runs dev-sync.ps1 first to ensure the target folder has the latest
 # shared src/lib/*.js, target adapter, target privacy policy, and GitHub changelog mirrored in, then packages
@@ -17,9 +17,6 @@ param(
   [switch]$Firefox
 )
 
-if ($Firefox -and $Target -ne 'github') {
-  throw 'Firefox packaging is only supported for the GitHub target.'
-}
 if ($Firefox) {
   $webExt = Get-Command web-ext -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
   if (-not $webExt) {
@@ -48,7 +45,9 @@ try {
 
   if (-not $Output) {
     if ($Firefox) {
-      $Output = Join-Path $root "releases\firefox\$($manifest.version)\rdc-firefox-$($manifest.version).zip"
+      $firefoxDir = if ($Target -eq 'ado') { 'releases\firefox\ado' } else { 'releases\firefox' }
+      $artifactStem = if ($Target -eq 'ado') { 'rdc-firefox-ado' } else { 'rdc-firefox' }
+      $Output = Join-Path $root "$firefoxDir\$($manifest.version)\$artifactStem-$($manifest.version).zip"
     } else {
       # Preserve the established Chromium artifact names.
       $artifactStem = if ($Target -eq 'github') { 'rdc' } else { "rdc-$Target" }
@@ -83,11 +82,17 @@ try {
     New-Item -ItemType Directory -Path $stage -ErrorAction Stop | Out-Null
     try {
       Copy-Item -LiteralPath $include -Destination $stage -Recurse -ErrorAction Stop
-      # Firefox's consent is per data category, not per destination.
-      # The existing opt-in still controls whether online voices can send PR text.
-      $manifest.browser_specific_settings.gecko.data_collection_permissions.required = @(
-        'websiteContent', 'browsingActivity', 'personalCommunications'
-      )
+      if ($Target -eq 'ado') {
+        if (-not $manifest.browser_specific_settings.gecko.id -or
+            -not $manifest.browser_specific_settings.gecko.data_collection_permissions.required) {
+          throw 'ADO Firefox metadata and data collection permissions must be declared in extensions/ado/manifest.json.'
+        }
+      } else {
+        # Firefox's consent does not replace GitHub's separate online voice opt-in.
+        $manifest.browser_specific_settings.gecko.data_collection_permissions.required = @(
+          'websiteContent', 'browsingActivity', 'personalCommunications'
+        )
+      }
       $manifestJson = $manifest | ConvertTo-Json -Depth 20
       [IO.File]::WriteAllText((Join-Path $stage 'manifest.json'), $manifestJson)
 

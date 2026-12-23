@@ -63,7 +63,7 @@ The targets version and release independently. These lists summarize the intende
 - [ ] **Show the review sidebar on both Azure DevOps URL forms** — ADO: support `dev.azure.com/{org}` and `{org}.visualstudio.com`, including projects with spaces. Verify that Changes, Threads, and Preview load using the current organization's URL form, without redirects or new permissions. GitHub: N/A.
 - [x] **Keep comment lines accurate around underscores and inline code** — shared fix already merged ([PR #31](https://github.com/chienyuanchang/rich-diff-comments/pull/31)); ships with this release.
 
-Top-position validation: check in a real ADO pull request that the collapsed bar does not cover the breadcrumb or Search, and that Changes, Threads, and Outline jumps leave their targets visible below the sticky toolbar. Adjust the existing scroll offset only if a target is obscured.
+Top-position validation: check in a real ADO pull request that Changes, Threads, and Outline jumps leave their targets visible below the sticky toolbar. Adjust the existing scroll offset only if a target is obscured. Overlapping a long breadcrumb is accepted; reviewers drag the sidebar elsewhere and that position is remembered.
 
 ### Azure DevOps v1.6.0
 
@@ -321,7 +321,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
   - **Outcome:** by default the sidebar sits in otherwise empty space at the top of the page, so it does not cover the document being reviewed.
   - **GitHub:** ✅ The default top-centre position already sits on the PR title line (GitHub v1.7.0).
   - **ADO:** 📋 Targeted for ADO v1.5.0. Default to the top header bar, horizontally centred, matching GitHub. Docking into the Files toolbar was dropped: ADO recreates that toolbar and it has no reliable room on narrow windows.
-  - **Acceptance:** like GitHub, the sidebar starts expanded on first install and remembers when the reviewer collapses it. Position it with a fixed offset rather than inserting it into ADO's page markup. A first install and `Shift+T` use the top-centre position; a reviewer's saved dragged position is kept and not forced back. Expanding the sidebar from the top keeps it within the viewport. No narrow-window special case beyond the existing keep-visible clamping.
+  - **Acceptance:** like GitHub, the sidebar starts expanded on first install and remembers when the reviewer collapses it. Position it with a fixed offset rather than inserting it into ADO's page markup. A first install and `Shift+T` use the top-centre position; a reviewer's saved dragged position is kept and not forced back. Expanding the sidebar from the top keeps it within the viewport. No narrow-window special case beyond the existing keep-visible clamping. The default can overlap a long breadcrumb; no collision avoidance is planned because any automatic placement can still collide with variable host content, and a dragged position is remembered.
 
 - [ ] **P1 — Switch the next Markdown file to rich diff in virtualized large pull requests**
   - **Outcome:** reviewers of a large pull request can continue to the next Markdown file in one action instead of manually finding the file and switching its view.

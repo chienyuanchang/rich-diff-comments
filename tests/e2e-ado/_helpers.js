@@ -33,6 +33,9 @@ const FAKE_PR_PATH = `/${ORG}/${PROJECT_NAME}/_git/${REPO_NAME}/pullrequest/${PR
 const SECOND_FAKE_PR_PATH = `/${ORG}/${PROJECT_NAME}/_git/${REPO_NAME}/pullrequest/${SECOND_PR_ID}`;
 const FAKE_PR_URL = `https://dev.azure.com${FAKE_PR_PATH}?_a=files&path=${encodeURIComponent(fixtureData.DESIGN_PATH)}`;
 const FAKE_PR_FILES_URL = `https://dev.azure.com${FAKE_PR_PATH}?_a=files`;
+const LEGACY_ORIGIN = `https://${ORG}.visualstudio.com`;
+const LEGACY_PROJECT = 'Fixture Project';
+const LEGACY_PR_URL = `${LEGACY_ORIGIN}/${encodeURIComponent(LEGACY_PROJECT)}/_git/${REPO_NAME}/pullrequest/${PR_ID}?_a=files&path=${encodeURIComponent(fixtureData.DESIGN_PATH)}`;
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -84,6 +87,10 @@ function userThreadCount(threads) {
  */
 async function installAdoRoutes(page, options) {
   const opts = options || {};
+  const legacy = opts.initialUrl === LEGACY_PR_URL;
+  const origin = legacy ? LEGACY_ORIGIN : 'https://dev.azure.com';
+  const prefix = legacy ? '' : `/${ORG}`;
+  const projectName = legacy ? LEGACY_PROJECT : PROJECT_NAME;
   const state = {
     requests: [],
     completedSources: [],
@@ -109,7 +116,8 @@ async function installAdoRoutes(page, options) {
     nextThreadId: 1000,
   };
 
-  await page.route('https://dev.azure.com/**', async (route) => {
+  if (legacy) await page.route('**/*', (route) => route.abort());
+  await page.route(`${origin}/**`, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
@@ -117,7 +125,7 @@ async function installAdoRoutes(page, options) {
     state.requests.push({ method, url: url.toString(), pathname: url.pathname, search: url.search, body });
 
     const documentPrMatch = url.pathname.match(new RegExp(
-      `^/${ORG}/${PROJECT_NAME}/_git/${REPO_NAME}/pullrequest/(\\d+)$`
+      `^${prefix}/${encodeURIComponent(projectName)}/_git/${REPO_NAME}/pullrequest/(\\d+)$`
     ));
     if (method === 'GET' && documentPrMatch) {
       state.pageLoads++;
@@ -128,22 +136,22 @@ async function installAdoRoutes(page, options) {
       });
     }
 
-    if (method === 'GET' && url.pathname === `/${ORG}/_apis/git/repositories`) {
+    if (method === 'GET' && url.pathname === `${prefix}/_apis/git/repositories`) {
       return fulfillJson(route, {
         count: 1,
         value: [{
           id: REPO_ID,
           name: REPO_NAME,
-          project: { id: PROJECT_ID, name: PROJECT_NAME },
+          project: { id: PROJECT_ID, name: projectName },
         }],
       });
     }
 
-    if (method === 'GET' && url.pathname === `/${ORG}/_apis/connectionData`) {
+    if (method === 'GET' && url.pathname === `${prefix}/_apis/connectionData`) {
       return fulfillJson(route, { authenticatedUser: clone(fixtureData.CURRENT_USER) });
     }
 
-    if (method === 'POST' && url.pathname === `/${ORG}/_apis/IdentityPicker/Identities`) {
+    if (method === 'POST' && url.pathname === `${prefix}/_apis/IdentityPicker/Identities`) {
       const query = String(body.query || '').toLowerCase();
       const identity = fixtureData.MENTION_USER;
       const matches = query.includes(identity.localId) ||
@@ -155,7 +163,7 @@ async function installAdoRoutes(page, options) {
     }
 
     const prMatch = url.pathname.match(new RegExp(
-      `^/${ORG}/_apis/git/repositories/${REPO_ID}/pullRequests/(\\d+)$`
+      `^${prefix}/_apis/git/repositories/${REPO_ID}/pullRequests/(\\d+)$`
     ));
     if (method === 'GET' && prMatch) {
       return fulfillJson(route, {
@@ -167,7 +175,7 @@ async function installAdoRoutes(page, options) {
     }
 
     const iterationsMatch = url.pathname.match(new RegExp(
-      `^/${ORG}/${PROJECT_ID}/_apis/git/repositories/${REPO_ID}/pullRequests/(\\d+)/iterations$`
+      `^${prefix}/${PROJECT_ID}/_apis/git/repositories/${REPO_ID}/pullRequests/(\\d+)/iterations$`
     ));
     if (method === 'GET' && iterationsMatch) {
       if (state.inventoryDelay > 0) {
@@ -188,7 +196,7 @@ async function installAdoRoutes(page, options) {
     }
 
     const iterationChangesMatch = url.pathname.match(new RegExp(
-      `^/${ORG}/${PROJECT_ID}/_apis/git/repositories/${REPO_ID}/pullRequests/(\\d+)/iterations/2/changes$`
+      `^${prefix}/${PROJECT_ID}/_apis/git/repositories/${REPO_ID}/pullRequests/(\\d+)/iterations/2/changes$`
     ));
     if (method === 'GET' && iterationChangesMatch) {
       return fulfillJson(route, {
@@ -198,7 +206,7 @@ async function installAdoRoutes(page, options) {
       });
     }
 
-    if (method === 'GET' && /\/_apis\/git\/repositories\/repo-guid\/items$/.test(url.pathname)) {
+    if (method === 'GET' && url.pathname === `${prefix}/${PROJECT_ID}/_apis/git/repositories/${REPO_ID}/items`) {
       const filePath = url.searchParams.get('path');
       const version = url.searchParams.get('versionDescriptor.version');
       const versionType = url.searchParams.get('versionDescriptor.versionType');
@@ -221,7 +229,7 @@ async function installAdoRoutes(page, options) {
     }
 
     const threadsMatch = url.pathname.match(new RegExp(
-      `^/${ORG}/_apis/git/repositories/${REPO_ID}/pullRequests/(\\d+)/threads$`
+      `^${prefix}/_apis/git/repositories/${REPO_ID}/pullRequests/(\\d+)/threads$`
     ));
     if (threadsMatch) {
       if (method === 'GET') {
@@ -254,7 +262,7 @@ async function installAdoRoutes(page, options) {
     }
 
     const commentMatch = url.pathname.match(new RegExp(
-      `^/${ORG}/_apis/git/repositories/${REPO_ID}/pullRequests/(\\d+)/threads/(\\d+)/comments/(\\d+)$`
+      `^${prefix}/_apis/git/repositories/${REPO_ID}/pullRequests/(\\d+)/threads/(\\d+)/comments/(\\d+)$`
     ));
     if (commentMatch) {
       const thread = state.threads.find((item) => String(item.id) === commentMatch[2]);
@@ -274,7 +282,7 @@ async function installAdoRoutes(page, options) {
     }
 
     const commentsMatch = url.pathname.match(new RegExp(
-      `^/${ORG}/_apis/git/repositories/${REPO_ID}/pullRequests/(\\d+)/threads/(\\d+)/comments$`
+      `^${prefix}/_apis/git/repositories/${REPO_ID}/pullRequests/(\\d+)/threads/(\\d+)/comments$`
     ));
     if (commentsMatch && method === 'POST') {
       const thread = state.threads.find((item) => String(item.id) === commentsMatch[2]);
@@ -295,7 +303,7 @@ async function installAdoRoutes(page, options) {
     }
 
     const threadMatch = url.pathname.match(new RegExp(
-      `^/${ORG}/_apis/git/repositories/${REPO_ID}/pullRequests/(\\d+)/threads/(\\d+)$`
+      `^${prefix}/_apis/git/repositories/${REPO_ID}/pullRequests/(\\d+)/threads/(\\d+)$`
     ));
     if (threadMatch && method === 'PATCH') {
       const thread = state.threads.find((item) => String(item.id) === threadMatch[2]);
@@ -406,6 +414,7 @@ module.exports = {
   CONTENT_SCRIPTS,
   FAKE_PR_URL,
   FAKE_PR_FILES_URL,
+  LEGACY_PR_URL,
   FAKE_PR_PATH,
   SECOND_PR_ID,
   SECOND_FAKE_PR_PATH,

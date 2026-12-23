@@ -33,7 +33,7 @@
 
   console.log(`${LOG} ${RUNTIME_REVISION} loaded on ${window.location.pathname}${window.location.search}`);
 
-  const ctx = adapter.parsePRUrl(window.location.pathname);
+  const ctx = adapter.parsePRUrl(window.location.pathname, window.location.hostname);
   if (!ctx) {
     console.log(`${LOG} not a PR page (path=${window.location.pathname}), skipping init`);
     return;
@@ -5956,7 +5956,7 @@
    * content-script closure for the new PR. Local sidebar preferences survive.
    */
   function reloadForChangedPr() {
-    const nextContext = adapter.parsePRUrl(window.location.pathname);
+    const nextContext = adapter.parsePRUrl(window.location.pathname, window.location.hostname);
     const nextIdentity = prPageIdentity(nextContext);
     if (!nextIdentity || nextIdentity === loadedPrIdentity) return false;
     if (prIdentityReloadStarted) return true;

@@ -7,6 +7,7 @@ const {
   userThreadCount,
   SOURCE_COMMIT,
   FAKE_PR_FILES_URL,
+  LEGACY_PR_URL,
   SECOND_PR_ID,
   SECOND_FAKE_PR_PATH,
   injectAdoExtension,
@@ -14,6 +15,18 @@ const {
 const fixtures = require('./fixtures/sources');
 
 test.describe('ADO SPA lifecycle and cross-file navigation', () => {
+  test('loads the Files sidebar, changes, threads, and Preview on the legacy organization origin', async ({ page }) => {
+    const { server } = await setupAdoExtensionPage(page, { initialUrl: LEGACY_PR_URL });
+    await expect(page.locator('.adrc-sidebar')).toBeVisible();
+    await expect(page.locator('.adrc-sidebar [data-count="changes"]')).not.toHaveText('0');
+    await expect(page.locator('.adrc-thread-badge').first()).toBeVisible();
+    expect(new URL(page.url()).origin).toBe(new URL(LEGACY_PR_URL).origin);
+    const paths = server.requests.map((request) => request.pathname);
+    expect(paths).toContain('/_apis/git/repositories/repo-guid/pullRequests/42/threads');
+    expect(paths).toContain('/project-guid/_apis/git/repositories/repo-guid/pullRequests/42/iterations/2/changes');
+    expect(paths).toContain('/project-guid/_apis/git/repositories/repo-guid/items');
+  });
+
   test('reloads with clean PR-scoped state after an SPA switch to another pull request', async ({ page }) => {
     const { server } = await setupAdoExtensionPage(page);
     await page.keyboard.press('2');

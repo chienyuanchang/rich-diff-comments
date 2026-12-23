@@ -60,6 +60,7 @@ The targets version and release independently. These lists summarize the intende
 - [ ] **Keep Outline preparation from expanding a collapsed sidebar** — let the book action select and prepare Outline in the background while preserving the reviewer's collapsed layout; keep the `b` shortcut's existing expand-and-show behavior.
 - [ ] **Reply and resolve from an inline conversation** — add **Reply and resolve** beside **Reply** in the inline reply editor, matching GitHub v1.17.0, while keeping standalone **Resolve**.
 - [ ] **Dock the sidebar in the Files toolbar by default** — place the sidebar's default position in the empty toolbar space between the file name and **Preview**, so it no longer covers Markdown content. Keep a saved custom position, and fall back to the floating position when the toolbar is too narrow.
+- [ ] **Show the review sidebar on both Azure DevOps URL forms** — ADO: support `dev.azure.com/{org}` and `{org}.visualstudio.com`, including projects with spaces. Verify that Changes, Threads, and Preview load using the current organization's URL form, without redirects or new permissions. GitHub: N/A.
 - [x] **Keep comment lines accurate around underscores and inline code** — shared fix already merged ([PR #31](https://github.com/chienyuanchang/rich-diff-comments/pull/31)); ships with this release.
 
 Dock validation: check in a real ADO pull request that Changes, Threads, and Outline jumps leave their targets visible below the sticky toolbar and clear of the sidebar. Adjust the existing scroll offset only if a target is obscured.

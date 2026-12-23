@@ -4,6 +4,10 @@ All notable user-visible changes to the Azure DevOps browser extension are recor
 
 ## [Unreleased]
 
+### Added
+
+- **Reply and resolve an inline conversation in one step.** In Markdown Preview, you can still reply without resolving or resolve without writing a reply.
+
 ### Changed
 
 - **The book button keeps the sidebar collapsed.** It opens Markdown Preview if needed and gets Outline ready for when you expand the sidebar. Press **B** to open Outline and expand the sidebar immediately.

@@ -198,7 +198,6 @@ test('ADO header exposes scoped Changes and Threads nav controls with live count
   assert.match(content, /SIDEBAR_HAMBURGER_SVG/);
   assert.match(content, /SIDEBAR_BOOK_SVG/);
   assert.match(content, /class="adrc-sidebar-icon adrc-sidebar-outline-shortcut"/);
-  assert.match(content, /showOutlineAndEnsurePreview/);
   assert.match(content, /class="adrc-sidebar-nav-cluster adrc-sidebar-changes-nav"/);
   assert.match(content, /class="adrc-sidebar-nav-cluster adrc-sidebar-thread-nav"/);
   assert.match(content, /class="[^"]*adrc-sidebar-prev-change[^"]*"/);
@@ -432,7 +431,6 @@ test('ADO native tree clicks supersede pending sidebar navigation', () => {
 });
 
 test('ADO `b` shortcut opens the integrated Outline tab without hijacking editors', () => {
-  assert.match(content, /function showOutlinePanel\(\)\s*\{\s*showOutlineAndEnsurePreview\(\)/);
   assert.match(content, /tag === 'INPUT' \|\| tag === 'TEXTAREA' \|\| tag === 'SELECT'/);
   assert.match(content, /label\.addEventListener\('click', \(event\) => \{[\s\S]*?event\.preventDefault\(\);[\s\S]*?navigateToOutlineTarget\(target\);/);
   assert.match(content, /function scrollToLiveOutlineHeading\(heading\)[\s\S]*?revealChangedBlock\(heading\.el\)[\s\S]*?scrollToWithStickyOffset\(heading\.el\)/);

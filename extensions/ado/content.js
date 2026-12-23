@@ -1058,6 +1058,7 @@
    * @param {(content: string) => Promise<void>} opts.onSubmit
    *     Called with the trimmed textarea content when submit is clicked.
    *     Throw to surface an error next to the actions row.
+   * @param {{label: string, onSubmit: (content: string, editor: HTMLElement) => Promise<void>}} [opts.secondarySubmit]
    * @param {(editor: HTMLElement) => void} [opts.onCancel]
    *     Defaults to `editor.remove()`.
    */
@@ -1074,6 +1075,9 @@
       '<div class="adrc-editor-preview" style="display:none"></div>',
       '<div class="adrc-editor-actions">',
       '  <button type="button" class="adrc-editor-cancel">Cancel</button>',
+      opts.secondarySubmit
+        ? `  <button type="button" class="adrc-editor-secondary">${escapeHtml(opts.secondarySubmit.label)}</button>`
+        : '',
       `  <button type="button" class="adrc-editor-submit">${escapeHtml(opts.submitLabel)}</button>`,
       '</div>'
     ].join('\n');
@@ -1087,6 +1091,7 @@
     attachMentionsTo(textarea, editor);
 
     const submitBtn = editor.querySelector('.adrc-editor-submit');
+    const secondaryBtn = editor.querySelector('.adrc-editor-secondary');
     const cancelBtn = editor.querySelector('.adrc-editor-cancel');
 
     cancelBtn.addEventListener('click', () => {
@@ -1104,28 +1109,36 @@
       }
     });
 
-    submitBtn.addEventListener('click', async () => {
+    async function submitWith(button, onSubmit) {
       const visibleContent = textarea.value.trim();
       const content = encodeEditorMentions(visibleContent, editor).trim();
       if (!content) { textarea.focus(); return; }
       const oldError = editor.querySelector('.adrc-editor-error');
       if (oldError) oldError.remove();
-      const originalLabel = submitBtn.textContent;
+      const originalLabel = button.textContent;
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Posting…';
+      if (secondaryBtn) secondaryBtn.disabled = cancelBtn.disabled = true;
+      button.textContent = 'Posting…';
       try {
-        await opts.onSubmit(content, editor);
+        await onSubmit(content, editor);
       } catch (err) {
         console.error(`${LOG} editor submit failed:`, err);
         const actions = editor.querySelector('.adrc-editor-actions');
         const errNode = document.createElement('span');
         errNode.className = 'adrc-editor-error';
+        errNode.setAttribute('role', 'alert');
         errNode.textContent = String(err.message || err).slice(0, 200);
         actions.insertBefore(errNode, actions.firstChild);
         submitBtn.disabled = false;
-        submitBtn.textContent = originalLabel;
+        if (secondaryBtn) secondaryBtn.disabled = cancelBtn.disabled = false;
+        button.textContent = originalLabel;
       }
-    });
+    }
+
+    submitBtn.addEventListener('click', () => submitWith(submitBtn, opts.onSubmit));
+    if (secondaryBtn) {
+      secondaryBtn.addEventListener('click', () => submitWith(secondaryBtn, opts.secondarySubmit.onSubmit));
+    }
 
     return { editor, textarea, submitBtn, cancelBtn };
   }
@@ -1430,15 +1443,40 @@
       return;
     }
 
+    const statusButton = panel.querySelector('.adrc-thread-toggle-status');
+    async function submitReply(content, replyEditor, resolveAfter) {
+      if (resolveAfter && statusButton.disabled) {
+        throw new Error('Wait for the thread status update to finish before replying and resolving.');
+      }
+      if (resolveAfter) statusButton.disabled = true;
+      try {
+        await adapter.resolveIds(ctx);
+        await adapter.reply(ctx, thread.id, content);
+        console.log(`${LOG} reply posted on thread ${thread.id}`);
+        if (resolveAfter) {
+          try {
+            await adapter.setThreadStatus(ctx, thread.id, 2);
+          } catch (err) {
+            console.error(`${LOG} setThreadStatus failed after replying:`, err);
+            showErrorToast('Reply posted, but the thread could not be resolved. Use Resolve to try again.');
+          }
+        }
+        // The reply is already posted; a later failure must not make it submittable again.
+        replyEditor.remove();
+        await refreshThreadBadges({ forceInventory: true });
+      } finally {
+        if (resolveAfter) statusButton.disabled = false;
+      }
+    }
+
     const { editor, textarea } = createEditor({
       submitLabel: 'Reply',
       placeholder: 'Reply (Markdown supported). Ctrl+Enter to submit.',
       minRows: 2,
-      onSubmit: async (content) => {
-        await adapter.resolveIds(ctx);
-        await adapter.reply(ctx, thread.id, content);
-        console.log(`${LOG} reply posted on thread ${thread.id}`);
-        await refreshThreadBadges({ forceInventory: true });
+      onSubmit: (content, replyEditor) => submitReply(content, replyEditor, false),
+      secondarySubmit: thread.status === 'fixed' ? undefined : {
+        label: 'Reply and resolve',
+        onSubmit: (content, replyEditor) => submitReply(content, replyEditor, true)
       }
     });
     editor.classList.add('adrc-reply-editor');
@@ -1998,6 +2036,7 @@
   function showErrorToast(message) {
     const toast = document.createElement('div');
     toast.className = 'adrc-toast adrc-toast-error';
+    toast.setAttribute('role', 'alert');
     toast.textContent = String(message || 'Something went wrong.').slice(0, 240);
     document.body.appendChild(toast);
     // Auto-dismiss with a short fade out.

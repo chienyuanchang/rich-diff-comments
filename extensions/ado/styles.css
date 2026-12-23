@@ -1492,6 +1492,7 @@ body.adrc-dragging {
 }
 
 .adrc-editor-cancel,
+.adrc-editor-secondary,
 .adrc-editor-submit {
   padding: 6px 14px;
   border-radius: 2px;
@@ -1501,13 +1502,19 @@ body.adrc-dragging {
   border: 1px solid transparent;
 }
 
-.adrc-editor-cancel {
+.adrc-reply-editor .adrc-editor-actions {
+  flex-wrap: wrap;
+}
+
+.adrc-editor-cancel,
+.adrc-editor-secondary {
   background: transparent;
   border-color: var(--adrc-border);
   color: var(--adrc-text);
 }
 
-.adrc-editor-cancel:hover {
+.adrc-editor-cancel:hover:not(:disabled),
+.adrc-editor-secondary:hover:not(:disabled) {
   background: var(--adrc-accent-tint);
 }
 
@@ -1520,6 +1527,8 @@ body.adrc-dragging {
   background: var(--adrc-accent-hover);
 }
 
+.adrc-editor-cancel:disabled,
+.adrc-editor-secondary:disabled,
 .adrc-editor-submit:disabled {
   opacity: 0.6;
   cursor: default;

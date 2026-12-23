@@ -4,6 +4,8 @@ All notable user-visible changes to the Azure DevOps browser extension are recor
 
 ## [Unreleased]
 
+## [1.5.0] — 2026-12-23
+
 ### Added
 
 - **Reply and resolve an inline conversation in one step.** In Markdown Preview, you can still reply without resolving or resolve without writing a reply.

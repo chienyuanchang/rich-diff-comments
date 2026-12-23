@@ -56,14 +56,15 @@ The targets version and release independently. These lists summarize the intende
 
 ### Azure DevOps v1.5.0
 
-- [ ] **Remove full sidebar dismissal and its restore launcher** — keep the sidebar's discoverable collapse/expand behavior instead of allowing it to enter a fully hidden state. Preserve the existing keyboard toggle and saved layout preferences.
-- [ ] **Keep Outline preparation from expanding a collapsed sidebar** — let the book action select and prepare Outline in the background while preserving the reviewer's collapsed layout; keep the `b` shortcut's existing expand-and-show behavior.
-- [ ] **Reply and resolve from an inline conversation** — add **Reply and resolve** beside **Reply** in the inline reply editor, matching GitHub v1.17.0, while keeping standalone **Resolve**.
-- [ ] **Place the sidebar at the top of the page by default** — move the default position to the empty space in ADO's top header bar, horizontally centred like GitHub, so the sidebar no longer covers Markdown content. Keep a saved custom position.
-- [ ] **Show the review sidebar on both Azure DevOps URL forms** — ADO: support `dev.azure.com/{org}` and `{org}.visualstudio.com`, including projects with spaces. Verify that Changes, Threads, and Preview load using the current organization's URL form, without redirects or new permissions. GitHub: N/A.
-- [x] **Keep comment lines accurate around underscores and inline code** — shared fix already merged ([PR #31](https://github.com/chienyuanchang/rich-diff-comments/pull/31)); ships with this release.
+- [x] **Remove full sidebar dismissal and its restore launcher** — the sidebar collapses to a compact bar instead of entering a fully hidden state.
+- [x] **Keep Outline preparation from expanding a collapsed sidebar** — the book action prepares Outline in the background; the `b` shortcut still expands and shows it.
+- [x] **Reply and resolve from an inline conversation** — matching GitHub v1.17.0, while keeping standalone **Resolve**.
+- [x] **Place the sidebar at the top of the page by default** — horizontally centred like GitHub; saved dragged positions are kept.
+- [x] **Show the review sidebar on both Azure DevOps URL forms** — `dev.azure.com/{org}` and `{org}.visualstudio.com`, without redirects or new permissions.
+- [x] **Remember a smaller expanded sidebar size** across collapse/expand and reload.
+- [x] **Keep comment lines accurate around underscores and inline code** — shared fix ([PR #31](https://github.com/chienyuanchang/rich-diff-comments/pull/31)).
 
-Top-position validation: check in a real ADO pull request that Changes, Threads, and Outline jumps leave their targets visible below the sticky toolbar. Adjust the existing scroll offset only if a target is obscured. Overlapping a long breadcrumb is accepted; reviewers drag the sidebar elsewhere and that position is remembered.
+Release preparation in progress ([PR #33](https://github.com/chienyuanchang/rich-diff-comments/pull/33)).
 
 ### Azure DevOps v1.6.0
 
@@ -104,6 +105,7 @@ These candidates have no assigned release. Preview and origin differences may re
 | Mark table rows and code lines that contain conversations and navigate among multiple threads at the same position | ✅ GitHub v1.11.0 | ✅ ADO v1.3.0 |
 | Reply, resolve/reopen, edit or delete owned comments, and copy a stable link to any visible comment | ✅ GitHub v1.11.0 | ✅ ADO v1.4.0 |
 | Copy the original Markdown body of any visible comment | ✅ GitHub v1.12.0 | ✅ ADO v1.4.0 |
+| Reply and resolve in one action from the inline reply editor, keeping standalone Resolve; a failed resolve can be retried without reposting | ✅ GitHub v1.17.0 | ✅ ADO v1.5.0 |
 | Show resolved state and collapse resolved threads by default | ✅ | ✅ |
 | Write with a Markdown toolbar, Write/Preview tabs, auto-grow, and Cmd/Ctrl+Enter | ✅ | ✅ |
 | Complete `@mention` names with keyboard and mouse selection and preserve host notifications | ✅ | ✅ ADO v1.2.0 |
@@ -116,6 +118,9 @@ These candidates have no assigned release. Preview and origin differences may re
 | Capability | GitHub | Azure DevOps |
 |---|---|---|
 | Use a draggable, resizable, collapsible sidebar with persistent layout and selected tab | ✅ Resizing preserves tab scroll position | ✅ |
+| Remember the last expanded sidebar size, whether larger or smaller | ✅ | ✅ ADO v1.5.0 |
+| Default the sidebar to the top of the page, horizontally centred, with `Shift+T` to return there | ✅ GitHub v1.7.0 | ✅ ADO v1.5.0 |
+| Collapse to a compact bar instead of a fully hidden state that needs a separate launcher | ✅ | ✅ ADO v1.5.0 |
 | Browse PR-wide Changes, Threads, and Outline lists grouped in stable file order | ✅ | ✅ |
 | Navigate changed rendered blocks with cards, counters, clicks, and keyboard shortcuts | ✅ | ✅ |
 | Listen to changes with adjustable speed and voice; sync settings across open tabs and stop playback when online voices are disabled; online voices require opt-in and a privacy notice | ✅ GitHub v1.16.0 | 📋 |
@@ -145,6 +150,8 @@ These candidates have no assigned release. Preview and origin differences may re
 | Reject stale navigation and review state when the pull-request identity changes | ✅ | ✅ ADO v1.1.0 |
 | Preserve sidebar layout and user preferences across navigation | ✅ | ✅ |
 | Show compact loading feedback when the sidebar starts collapsed | — | ✅ ADO v1.2.0 |
+| Prepare Outline from the book action without expanding a collapsed sidebar | ✅ GitHub v1.13.0 | ✅ ADO v1.5.0; the collapsed bar shows Loading… while Preview opens |
+| Run on every supported host URL form | ✅ | ✅ ADO v1.5.0 supports `dev.azure.com` and legacy `visualstudio.com` organizations |
 | Support light and dark themes | ✅ | ✅ |
 | Support Windows forced-colors/high-contrast mode | △ Browser fallback | ✅ |
 
@@ -243,13 +250,6 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
   - **ADO:** — No corresponding action was present in the captured native toolbar.
   - Do not infer moderation permission from ordinary comment ownership or substitute Delete for Hide.
 
-- [ ] **P2 — Reply and resolve from an inline conversation**
-  - **Outcome:** reviewers can resolve without replying, reply without changing the thread state, or post a reply and resolve in one action.
-  - **GitHub:** ✅ GitHub v1.17.0.
-  - **ADO:** 📋 Targeted for ADO v1.5.0; inline Reply and Resolve already ship.
-  - **Acceptance:** keep standalone **Resolve** in the existing unresolved conversation's footer when the reply editor is closed. In the open editor, make **Reply** the primary action and **Reply and resolve** a secondary action for unresolved threads when both actions are permitted. Require nonblank text to submit either. Keep the existing reopen action for resolved threads. No changes to the new-comment editor or Threads sidebar controls.
-  - **Failure handling:** reuse the verified [GitHub reply and resolve paths](./github/DEV_NOTES.md#reply--resolve-endpoints-both-verified) and [ADO thread actions](./ado/ADO_DEV_NOTES.md#thread--comment-shape). Post first and only resolve after posting succeeds. If posting fails, preserve the draft and leave the thread unresolved. If only resolution fails, show that the reply was posted and let the reviewer retry resolution without reposting.
-
 - [ ] **P2 — Quick reply from a sidebar thread card**
   - **GitHub:** 📋 Planned.
   - **ADO:** 📋 Planned.
@@ -299,41 +299,17 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
   - **Setting:** add a checked-by-default **Show What's new** checkbox under **View options**. Unchecking it hides the sidebar **?** button and its unread dot and closes the panel if open; the toolbar narrows to fit unless the reviewer has resized it wider. Save the choice across visits and sync it across open tabs in the same browser profile. Checking it again restores the button and any unread dot without opening the panel or marking an announcement as read.
   - **Sidebar layout:** Opening **?** from a collapsed sidebar temporarily expands it. Closing with **×** or hiding the notes in View options restores the collapsed layout without changing the saved preference. If the sidebar was already expanded, it stays expanded.
 
-- [ ] **P2 — Restore the last expanded sidebar size**
-  - **Outcome:** the sidebar remembers the last width and height the reviewer set, whether they made it larger or smaller.
-  - **GitHub:** ✅ The sidebar already saves its resized dimensions across visits; no change planned for this fix.
-  - **ADO:** 📋 Targeted for ADO v1.5.0. Use the same minimum size for resizing and restoring so a smaller size the browser allows is not discarded.
-  - **Acceptance:** shrinking an enlarged sidebar to its allowed minimum persists across collapse/expand and page reload, even when the sidebar is collapsed right after resizing. Preserve the existing default size and `Shift+T` reset. The default top position and list scroll behavior are separate.
-
 - [ ] **P2 — Keep sidebar list position while resizing**
   - **Outcome:** resizing the sidebar does not unexpectedly move the reviewer's place in Changes, Threads, or Outline.
   - **GitHub:** ✅ GitHub v1.10.0.
   - **ADO:** △ Resizing and layout persistence exist; list-position preservation during resize has not been validated in an ADO fixture.
   - **Validation:** check long, scrollable lists in all three panes while changing sidebar height and width. Preserve existing layout persistence and make an implementation change only if ADO does not already retain the reading position.
 
-- [ ] **P1 — Preserve sidebar state while preparing rendered views**
-  - **Outcome:** reviewers can prepare the rendered review surface without losing their compact sidebar layout.
-  - **GitHub:** ✅ GitHub v1.13.0. The book action prepares Outline without expanding a collapsed sidebar, and long rich-diff finishing phases show continuous activity.
-  - **ADO:** 📋 Targeted for ADO v1.5.0. A book click preserves the collapsed sidebar while selecting and preparing Outline; the `b` shortcut retains its existing expand-and-show behavior.
-  - **Acceptance:** for ADO, if the book action starts while the sidebar is collapsed, keep it collapsed throughout preparation and reveal the prepared Outline when the reviewer expands it later. The collapsed **Loading…** hint covers opening and preparing Preview even after Changes and Threads finish loading; the bar does not reserve space for the hint or the expanded setup controls. Keep the expanded `Opening Preview…` / `Preparing…` status and Retry; no additional animation, progress bar, or overlay is planned.
-
-- [ ] **P2 — Place the sidebar at the top of the page by default**
-  - **Outcome:** by default the sidebar sits in otherwise empty space at the top of the page, so it does not cover the document being reviewed.
-  - **GitHub:** ✅ The default top-centre position already sits on the PR title line (GitHub v1.7.0).
-  - **ADO:** 📋 Targeted for ADO v1.5.0. Default to the top header bar, horizontally centred, matching GitHub. Docking into the Files toolbar was dropped: ADO recreates that toolbar and it has no reliable room on narrow windows.
-  - **Acceptance:** like GitHub, the sidebar starts expanded on first install and remembers when the reviewer collapses it. Position it with a fixed offset rather than inserting it into ADO's page markup. A first install and `Shift+T` use the top-centre position; a reviewer's saved dragged position is kept and not forced back. Expanding the sidebar from the top keeps it within the viewport. No narrow-window special case beyond the existing keep-visible clamping. The default can overlap a long breadcrumb; no collision avoidance is planned because any automatic placement can still collide with variable host content, and a dragged position is remembered.
-
 - [ ] **P1 — Switch the next Markdown file to rich diff in virtualized large pull requests**
   - **Outcome:** reviewers of a large pull request can continue to the next Markdown file in one action instead of manually finding the file and switching its view.
   - **GitHub:** 📋 Planned after v1.16.0; version not yet decided. Available only when GitHub's virtualized large-PR mode prevents the PR-wide render sweep.
   - **ADO:** — Preview already follows the selected file and does not have GitHub's per-file rich-diff mode.
   - **Acceptance:** replace passive large-PR guidance with a **Switch next Markdown file to rich diff** action. Use the ordered route file inventory to choose the next Markdown file after the current file, navigate through GitHub's native file destination, wait boundedly for that file to mount, and activate only its rich-diff toggle. Keep the page interactive, show progress in the initiating sidebar control, preserve the sidebar's collapsed state and selected tab, and refresh Threads, Changes, Outline, and comment markers after rich content appears. A newer navigation cancels an older pending switch. Do not wrap from the last Markdown file to the first; show that no later Markdown files remain. If navigation, mounting, or activation fails, leave the action retryable and do not start a page-wide scroll sweep. Validate the native destination against a live virtualized pull request before shipping.
-
-- [ ] **P2 — Use discoverable sidebar collapse instead of full dismissal**
-  - **Outcome:** reviewers can reclaim page space without creating a fully hidden state that is difficult to discover or recover from.
-  - **GitHub:** ✅ The existing collapse control and `t` shortcut provide the intended outcome; do not add a full-dismiss button or separate launcher.
-  - **ADO:** 📋 Targeted for ADO v1.5.0. Remove the header × full-dismiss action and separate restore launcher, keeping collapse/expand as the sole space-saving behavior.
-  - **Constraint:** preserve the existing keyboard toggle and saved position, size, active tab, filter, and collapsed state. Removing full dismissal must not reset the reviewer's sidebar layout.
 
 - [ ] **P3 — Evaluate active-file prioritization during startup**
   - **Outcome:** reviewers can begin commenting sooner without making Changes, Threads, or Outline feel noticeably slower or incomplete.

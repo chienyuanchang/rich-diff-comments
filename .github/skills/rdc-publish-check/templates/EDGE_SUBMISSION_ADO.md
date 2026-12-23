@@ -1,4 +1,4 @@
-# Microsoft Edge Add-ons submission — Azure DevOps v1.4.0
+# Microsoft Edge Add-ons submission — Azure DevOps v1.5.0
 
 > Canonical living submission document for the separate Azure DevOps extension.
 > Paste each fenced section into Microsoft Partner Center.
@@ -6,13 +6,13 @@
 
 ## Submission notes
 
-Version 1.4.0 adds actions to copy a direct link or the original Markdown from any rendered comment. It remains separate from the GitHub extension, requests no new permissions or hosts, and has no backend, analytics, telemetry, advertising, or remote code.
+Version 1.5.0 adds Reply and resolve to inline conversations, opens the sidebar at the top center by default, and replaces the sidebar's close button with collapse only. It now also runs on pull requests opened from legacy visualstudio.com organization addresses; that host was already declared and justified in earlier versions. It remains separate from the GitHub extension, requests no new permissions or hosts, and has no backend, analytics, telemetry, advertising, or remote code.
 
 ## Package
 
-- **Zip:** `rdc-ado-1.4.0.zip`
-- **Manifest version:** `1.4.0`
-- **Release folder:** `releases/ado/1.4.0/`
+- **Zip:** `rdc-ado-1.5.0.zip`
+- **Manifest version:** `1.5.0`
+- **Release folder:** `releases/ado/1.5.0/`
 
 ## Store listing
 
@@ -31,7 +31,12 @@ Comment on rendered Markdown in Azure DevOps PRs with inline threads, Changes, O
 ### Description
 
 ```
-🆕 What's new — v1.4.0 (2026-09-23)
+🆕 What's new — v1.5.0 (2026-12-23)
+
+• Reply and resolve an inline conversation in one step, or still reply or resolve on its own.
+• The sidebar opens at the top center by default, collapses instead of closing, and works on legacy visualstudio.com organization addresses.
+
+v1.4.0 (2026-09-23)
 
 • Copy a direct link to any rendered comment and receive clear clipboard feedback.
 • Copy the original Markdown from any rendered comment for reuse without generated attribution or links.
@@ -40,12 +45,6 @@ v1.3.0 (2026-09-21)
 
 • See persistent markers on table rows and fenced-code lines that already have review conversations; activate a marker to open or cycle through its threads.
 • Empty threads disappear after their final visible comment is deleted instead of remaining as “0 comments” entries.
-• Added and modified sections keep the correct Preview highlight across every paragraph, heading, and list item, while adjacent unchanged content remains clear.
-
-v1.2.0 (2026-09-17)
-
-• See added and modified sections highlighted directly in Markdown Preview, with a subtle marker for completely new files.
-• Mention teammates from comments, replies, and edits with multi-word search; conversations and the Threads sidebar keep names readable.
 
 📌 Just installed? Hard-refresh (Ctrl+Shift+R / Cmd+Shift+R) any Azure DevOps pull request tab that was already open when you clicked Get. New tabs work automatically.
 
@@ -60,7 +59,7 @@ What it does:
 • Start from any pull request Files page: the sidebar appears immediately and can open an available changed Markdown file in Preview for you.
 • Hover a paragraph, heading, list item, table row, or code block and click the blue “+” to create a real Azure DevOps pull request comment on the matching source line.
 • Drag between rendered blocks to comment on a multi-line range. Inside fenced code, move the “+” to target an individual source line.
-• See existing review conversations beside the rendered section they belong to. Expand a thread to reply, resolve or reopen it, and edit or delete your own comments.
+• See existing review conversations beside the rendered section they belong to. Expand a thread to reply, resolve or reopen it, reply and resolve in one step, and edit or delete your own comments.
 • Copy a direct link to any visible comment or copy its original Markdown for reuse elsewhere.
 • Persistent markers identify table rows and fenced-code lines with existing conversations. A count appears when several threads share a row or line, and activating the marker cycles through them.
 • Write in Markdown with formatting controls, Write/Preview tabs, automatic textarea growth, and Cmd/Ctrl+Enter submission.
@@ -70,7 +69,7 @@ What it does:
 • Threads tab: see all review threads in stable Azure DevOps file-tree order, filter to unresolved conversations, and jump directly to a thread in another file.
 • Outline tab: browse headings from every changed Markdown file, see section thread counts, jump across files, fold individual sections, or bulk-fold H1/H2/H3 sections.
 • Header icons jump to the first change or thread in the current file. Counters such as “2/4 (11)” show current-file progress and the pull-request total.
-• Keyboard workflow: 1/2/3 switch tabs; b opens Outline; t toggles the sidebar; Shift+T resets it; j/k/h/l navigate threads; [ ] { } navigate changes.
+• Keyboard workflow: 1/2/3 switch tabs; b opens Outline; t collapses or expands the sidebar; Shift+T returns it to the top center; j/k/h/l navigate threads; [ ] { } navigate changes.
 • The interface follows Azure DevOps light, dark, and Windows high-contrast themes without closing drafts or resetting navigation.
 
 No Personal Access Token or separate setup is required. Requests use the Azure DevOps session already open in your browser and go only to the current dev.azure.com or legacy visualstudio.com organization. No third-party servers, telemetry, analytics, ads, or remote code.
@@ -190,6 +189,24 @@ https://github.com/chienyuanchang/rich-diff-comments/blob/main/PRIVACY_ADO.md
 
 ## What's new in this version
 
+### v1.5.0 — 2026-12-23
+
+#### Added
+
+- Reply and resolve an inline conversation in one step; you can still reply without resolving or resolve without writing a reply.
+
+#### Changed
+
+- The sidebar opens at the top center by default. A position you've moved it to is kept, and **Shift+T** returns it to the default.
+- The book button keeps the sidebar collapsed while it opens Markdown Preview and prepares Outline; the compact bar shows **Loading…** meanwhile. Press **B** to open Outline immediately.
+- The sidebar can no longer be closed by accident. It collapses to a compact bar that keeps change and thread navigation in reach.
+
+#### Fixed
+
+- The sidebar opens on pull requests that use a `visualstudio.com` organization address.
+- The sidebar remembers a smaller size after you resize it.
+- Comments land on the right line in paragraphs that contain inline code or names with underscores.
+
 ### v1.4.0 — 2026-09-23
 
 #### Added
@@ -208,20 +225,3 @@ https://github.com/chienyuanchang/rich-diff-comments/blob/main/PRIVACY_ADO.md
 
 - Threads disappear after their final visible comment is deleted instead of remaining in Preview, sidebar totals, or keyboard navigation as **0 comments** entries.
 - Added and modified sections keep the correct Preview highlight across every paragraph, heading, and list item, while adjacent unchanged content remains clear.
-
-### v1.2.0 — 2026-09-17
-
-#### Added
-
-- Added and modified sections are highlighted directly in Markdown Preview, while completely new files receive a subtle **NEW FILE** marker.
-- Type `@` in comments, replies, or edits to find and mention teammates; posted conversations and the Threads sidebar show readable names.
-- Loading progress remains clear in both collapsed and expanded sidebar states.
-
-#### Changed
-
-- The extension is now named **Markdown PR — Azure DevOps PR Comments**, making Azure DevOps easier to identify in browser and store displays.
-
-#### Fixed
-
-- Comments on list items stay attached to the selected bullet, with the comment button centered on its first rendered line.
-- Cross-file Outline navigation keeps the selected section centered with nearby headings visible.

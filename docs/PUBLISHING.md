@@ -25,10 +25,10 @@ How to ship the separate GitHub and Azure DevOps browser-extension targets. This
 |---|---|---|---|---|
 | GitHub | Chrome Web Store | <https://chromewebstore.google.com/detail/markdown-pr-comments-for/bdkcmcdfnhonfcpdgcmemkpcmnhnhemj> | Live (Unlisted) | 1.10.0 |
 | GitHub | Microsoft Edge Add-ons | <https://microsoftedge.microsoft.com/addons/detail/agomibenjlnikaldoddminkjbokfocgb> | Live (Hidden) | 1.10.0 |
-| GitHub | Firefox Add-ons (AMO) | <https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/> | Live (Desktop 140+) | 1.17.1 |
+| GitHub | Firefox Add-ons (AMO) | <https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/> | Live (Desktop 140+) | 1.17.2 |
 | Azure DevOps | Chrome Web Store | <https://chromewebstore.google.com/detail/markdown-pr-comments-for/habbfnkhgmnkhlbakjlnapadamjijbdh> | Live (Unlisted) | 1.1.0 |
 | Azure DevOps | Microsoft Edge Add-ons | <https://microsoftedge.microsoft.com/addons/detail/ajgoipjphffaapagamibikngconoanac> | Live (Hidden) | 1.1.0 |
-| Azure DevOps | Firefox Add-ons (AMO) | — | Not yet submitted (Desktop 140+) | — |
+| Azure DevOps | Firefox Add-ons (AMO) | <https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-azure-devops/> | Live (Desktop 140+) | 1.5.0 |
 
 > GitHub and ADO use separate listings. Never upload one target's package as an update to the other target's listing.
 
@@ -306,7 +306,7 @@ Verification checks the packaged target identity and hosts, top-level manifest, 
 
 ### Firefox desktop
 
-End users should install from a signed AMO listing, not the unsigned ZIP. The [GitHub listing](https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/) is live; do not link users to the ADO listing until it is approved.
+End users should install from a signed AMO listing, not the unsigned ZIP. The [GitHub listing](https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/) and separate [Azure DevOps listing](https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-azure-devops/) are live.
 
 With [Mozilla `web-ext`](https://extensionworkshop.com/documentation/develop/getting-started-with-web-ext/) on `PATH`, run:
 

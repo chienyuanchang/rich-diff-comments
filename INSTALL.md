@@ -60,6 +60,11 @@ Tabs you open *after* installing work automatically — the tip above only matte
 1. Go to: **<https://microsoftedge.microsoft.com/addons/detail/ajgoipjphffaapagamibikngconoanac>**
 2. Click **Get** → **Add extension**.
 
+**Firefox desktop (140 or later):**
+
+1. Open [Markdown PR — Azure DevOps PR Comments on Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-azure-devops/).
+2. Click **Add to Firefox**, review the permissions and data transmission notice, then confirm **Add**.
+
 No separate login, token, or Personal Access Token is required. The extension uses the Azure DevOps session already open in your browser.
 
 ## How to use it on Azure DevOps

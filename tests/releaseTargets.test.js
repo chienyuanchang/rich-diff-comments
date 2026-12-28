@@ -101,6 +101,15 @@ test('release scripts preserve non-ASCII manifest names in Windows PowerShell', 
 
 test('GitHub and ADO manifests remain separately scoped', () => {
   assert.deepEqual(githubManifest.host_permissions, ['https://github.com/*']);
+  assert.equal(adoManifest.browser_specific_settings.gecko.id, 'markdown-pr-ado@chienyuanchang');
+  assert.equal(adoManifest.browser_specific_settings.gecko.strict_min_version, '140.0');
+  assert.deepEqual(adoManifest.browser_specific_settings.gecko.data_collection_permissions.required, [
+    'websiteContent',
+    'browsingActivity',
+    'personalCommunications',
+    'personallyIdentifyingInfo'
+  ]);
+  assert.ok(packageScript.includes('ADO Firefox metadata and data collection permissions must be declared in extensions/ado/manifest.json.'));
   assert.deepEqual(adoManifest.host_permissions, [
     'https://dev.azure.com/*',
     'https://*.visualstudio.com/*'

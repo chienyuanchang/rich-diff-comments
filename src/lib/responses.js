@@ -40,6 +40,44 @@
     return null;
   }
 
+  // GitHub also serializes blob data as rawLines: $R[395] = ["...", ...].
+  // Read only the string array literal; never evaluate the script.
+  function findBlobInScript(script) {
+    if (typeof script !== 'string') return null;
+    const field = /\brawLines\s*:\s*\$R\[\d+\]\s*=\s*\[/.exec(script);
+    if (!field) return null;
+    const start = field.index + field[0].length - 1;
+    let inString = false;
+    let escaped = false;
+    for (let index = start + 1; index < script.length; index++) {
+      const character = script[index];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (character === '\\') escaped = true;
+        else if (character === '"') inString = false;
+      } else if (character === '"') {
+        inString = true;
+      } else if (character === ']') {
+        try {
+          // JS hexadecimal escapes are not JSON. Consume escape pairs so a
+          // literal "\\x3C" stays literal rather than becoming an HTML tag.
+          const literal = script.slice(start, index + 1).replace(
+            /\\(?:x([0-9a-fA-F]{2})|[\s\S])/g,
+            (escape, hex) => hex ? '\\u00' + hex : escape
+          );
+          const lines = JSON.parse(literal);
+          return Array.isArray(lines) && lines.every((line) => typeof line === 'string')
+            ? lines.join('\n')
+            : null;
+        } catch (error) {
+          if (!(error instanceof SyntaxError)) throw error;
+          return null;
+        }
+      }
+    }
+    return null;
+  }
+
   // Convert a `create_review_comment` response shape:
   //   { thread: { commentsData: { comments: [...] } } }
   // into our internal comment[] shape used by renderThreadOnElement.
@@ -88,6 +126,45 @@
       dbId: (c.databaseId != null ? c.databaseId : (c.database_id != null ? c.database_id : (c.id != null ? c.id : null))),
       isHead: idx === 0,
     }));
+  }
+
+  // Return the most specific stable GitHub destination available for a
+  // rendered review comment. Route data normally supplies the canonical web
+  // URL. The database id is enough to reconstruct GitHub's public discussion
+  // fragment when that field is absent from an older or partial response.
+  function getGitHubCommentLink(comment, pullRequest) {
+    const direct = comment && comment.htmlUrl;
+    if (typeof direct === 'string' && direct.trim()) return direct.trim();
+
+    const dbId = comment && comment.dbId;
+    const owner = pullRequest && pullRequest.owner;
+    const repo = pullRequest && pullRequest.repo;
+    const pullNumber = pullRequest && Number(pullRequest.pullNumber);
+    if (dbId == null || String(dbId).trim() === '' || !owner || !repo || !Number.isInteger(pullNumber) || pullNumber <= 0) {
+      return '';
+    }
+    return `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pull/${pullNumber}#discussion_r${encodeURIComponent(String(dbId))}`;
+  }
+
+  // Match Azure DevOps' native per-comment Copy link destination. The
+  // discussionId selects the conversation and the hash identifies the chosen
+  // comment by its publication time in Unix seconds. The query alone remains
+  // a useful fallback when a partial comment response omits that timestamp.
+  function getAdoCommentLink(thread, comment, pullRequest) {
+    const threadId = thread && Number(thread.id);
+    const org = pullRequest && pullRequest.org;
+    const projectName = pullRequest && pullRequest.projectName;
+    const repoName = pullRequest && pullRequest.repoName;
+    const prId = pullRequest && Number(pullRequest.prId);
+    if (!Number.isInteger(threadId) || threadId <= 0 || !org || !projectName || !repoName || !Number.isInteger(prId) || prId <= 0) {
+      return '';
+    }
+
+    const base = `https://dev.azure.com/${encodeURIComponent(org)}/${encodeURIComponent(projectName)}/_git/${encodeURIComponent(repoName)}/pullRequest/${prId}?discussionId=${threadId}`;
+    const publishedAt = comment && Date.parse(comment.publishedDate);
+    return Number.isFinite(publishedAt) && publishedAt > 0
+      ? `${base}#${Math.floor(publishedAt / 1000)}`
+      : base;
   }
 
   // ── Small formatting / safety helpers ────────────────────────────────────
@@ -226,7 +303,10 @@
   return {
     looksLikePath,
     findBlobInJson,
+    findBlobInScript,
     threadResponseToComments,
+    getGitHubCommentLink,
+    getAdoCommentLink,
     escapeHtml,
     formatTimeAgo,
     parseMarkersMap,

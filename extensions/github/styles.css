@@ -1,0 +1,1890 @@
+/* Markdown PR Comments for GitHub — Overlay Styles */
+
+.grdc-comment-btn {
+  position: absolute;
+  left: -30px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bgColor-accent-emphasis, var(--color-accent-emphasis, #0969da));
+  color: white;
+  border: none;
+  cursor: pointer;
+  /* Use flex centering for the inline SVG `+` icon. We use an SVG instead
+     of the literal `+` text character because the glyph's optical center
+     sits above its typographic center in most fonts, leaving the text
+     version visually high even with flex centering. The SVG path is
+     drawn at viewBox center (7,7) so it's pixel-perfect regardless of
+     host font / line-height. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 100;
+}
+
+.grdc-comment-btn svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.grdc-hoverable:hover > .grdc-comment-btn {
+  opacity: 1;
+}
+
+/* Only show the `+` on the deepest hovered block. Without this, hovering a
+   nested `<li>` makes both the nested item AND its outer `<li>` match
+   `:hover` (CSS hover propagates up the ancestor chain), so two `+` buttons
+   appear at once. `:has()` lets us hide the ancestor's `+` whenever any
+   descendant `.grdc-hoverable` is being hovered. */
+.grdc-hoverable:has(.grdc-hoverable:hover) > .grdc-comment-btn {
+  opacity: 0;
+}
+
+.grdc-hoverable {
+  position: relative;
+}
+
+.grdc-hoverable:hover {
+  background: rgba(9, 105, 218, 0.08);
+  border-radius: 4px;
+}
+
+/* When the host is a <td> or <th> (table-cell), absolute positioning still
+   works, but `left: -30px` may fall outside the table. Pull the button
+   inward. <th> shows up as the first cell of YAML frontmatter rows (GitHub
+   renders the keys column as headers), and inside a regular pipe-table's
+   header row when we anchor on the first <th>. */
+td.grdc-hoverable,
+th.grdc-hoverable {
+  position: relative;
+}
+td.grdc-hoverable .grdc-comment-btn,
+th.grdc-hoverable .grdc-comment-btn {
+  left: 2px;
+  top: 4px;
+  transform: none;
+}
+td.grdc-hoverable:hover,
+th.grdc-hoverable:hover {
+  background: rgba(9, 105, 218, 0.06);
+}
+
+/* Thread bodies stay below a complete table because arbitrary elements are
+   invalid between rows. Reserve the first cell's right edge for a persistent
+   row-level control without disturbing the existing left-side `+` button. */
+td.grdc-table-thread-marker-host,
+th.grdc-table-thread-marker-host {
+  position: relative;
+  padding-right: 34px !important;
+}
+
+.grdc-table-thread-marker {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--bgColor-accent-emphasis, var(--color-accent-emphasis, #0969da));
+  border-radius: 11px;
+  background: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+  color: var(--fgColor-accent, var(--color-accent-fg, #0969da));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  z-index: 90;
+}
+
+.grdc-table-thread-marker:hover {
+  background: var(--bgColor-accent-muted, var(--color-accent-subtle, #ddf4ff));
+}
+
+.grdc-table-thread-marker:focus-visible {
+  outline: 2px solid var(--fgColor-accent, var(--color-accent-fg, #0969da));
+  outline-offset: 2px;
+}
+
+.grdc-table-thread-marker svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+.grdc-table-thread-marker[data-count]::after {
+  content: attr(data-count);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* GitHub highlights code with inline spans and diff wrappers directly under
+   <pre>, without dependable per-line elements. Preserve those children and
+   reserve a narrow right-edge overlay for proportionally positioned thread
+   controls. */
+pre.grdc-code-thread-marker-host {
+  position: relative;
+  padding-right: 38px !important;
+}
+
+.grdc-code-line-thread-marker {
+  position: absolute;
+  right: 5px;
+  transform: translateY(-50%);
+  padding: 0 2px;
+  border: 1px solid var(--bgColor-accent-emphasis, var(--color-accent-emphasis, #0969da));
+  border-radius: 9px;
+  background: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+  color: var(--fgColor-accent, var(--color-accent-fg, #0969da));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 91;
+}
+
+.grdc-code-line-thread-marker:hover {
+  background: var(--bgColor-accent-muted, var(--color-accent-subtle, #ddf4ff));
+}
+
+.grdc-code-line-thread-marker:focus-visible {
+  outline: 2px solid var(--fgColor-accent, var(--color-accent-fg, #0969da));
+  outline-offset: 1px;
+}
+
+.grdc-code-line-thread-marker svg {
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+
+.grdc-code-line-thread-marker[data-count]::after {
+  content: attr(data-count);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* <pre> can be wide; keep button visible at the left edge */
+pre.grdc-hoverable .grdc-comment-btn {
+  left: 4px;
+  top: 4px;
+  transform: none;
+}
+
+/* `<li>` may contain a nested `<ul>` / `<ol>`. The default centering
+   (`top: 50%`) puts the button at the vertical center of the whole list
+   item, which for a nested list is in the MIDDLE of the nested content —
+   making the outer `+` overlap rows that already have their own `+`. Anchor
+   to the first line of text instead so each visible row has exactly one
+   `+` aligned to its own line. */
+li.grdc-hoverable .grdc-comment-btn {
+  top: 4px;
+  transform: none;
+}
+
+/* ── Section collapse toggle (on headings H1–H6) ──────────────────────── */
+
+.grdc-collapsible {
+  /* Make room for the inline toggle button without disturbing GitHub's heading layout. */
+  position: relative;
+}
+
+.grdc-collapse-toggle {
+  /* VS Code-style fold marker: lives in a left gutter next to the heading
+     instead of inline before the text. The heading itself is already
+     `position: relative` (via `.grdc-collapsible`), so absolute positioning
+     here pulls the chevron outside the heading's text box. Result: heading
+     text stays fixed at its original x-position whether the chevron is
+     visible or not — no layout shift on hover/collapse. */
+  position: absolute;
+  /* Headings carry BOTH the `+` comment button and the fold chevron in the
+     left gutter. Order (left → right): `+`, chevron, text. The chevron sits
+     close to the text (left:-22 with 20px width → reaches to -2) so it
+     reads as part of the heading; the `+` is pushed out to -52 to clear it. */
+  left: -22px;
+  top: 0.25em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  font-size: 0.95em;
+  line-height: 1;
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.12s;
+}
+
+.grdc-collapsible:hover .grdc-collapse-toggle,
+.grdc-collapse-toggle:focus-visible,
+.grdc-section-collapsed .grdc-collapse-toggle {
+  opacity: 1;
+}
+
+.grdc-collapse-toggle:hover {
+  color: var(--fgColor-default, var(--color-fg-default, #24292f));
+  background: var(--bgColor-neutral-muted, var(--color-neutral-muted, rgba(175, 184, 193, 0.2)));
+}
+
+/* When a section is collapsed, dim its heading so it's clear something is folded. */
+.grdc-section-collapsed {
+  opacity: 0.7;
+}
+
+/* Hide the bodies of collapsed sections. `!important` is intentional —
+   GitHub's prose-diff CSS sometimes sets `display` on these elements and we
+   want to win. */
+.grdc-collapsed-hidden {
+  display: none !important;
+}
+
+/* On collapsible headings, push the `+` button further out so the fold
+   chevron has room between the `+` and the heading text. Gutter reads
+   left → right as: `+` · chevron · text. Default `+` at left:-30 would
+   collide with the chevron at -28..-12; -52 puts the `+` cleanly in its
+   own slot. */
+.grdc-collapsible.grdc-hoverable > .grdc-comment-btn {
+  left: -48px;
+}
+
+/* ── Comment box: native-style look (matches .timeline-comment-form) ─── */
+/* Uses GitHub's CSS variables when available so we follow light/dark theme.  */
+
+/* Light defensive reset on our chrome roots: covers the rare case where our
+   element gets injected inside an `<ins>` / `<del>` / `<u>` and would inherit
+   a browser-default decoration. Computed-style verification has shown the
+   common GitHub diff "underlines" you see in rich-diff are actually painted
+   on adjacent prose elements (not on our box) — they look adjacent to our
+   chrome but don't bleed into it. */
+.grdc-comment-box,
+.grdc-reply-box,
+.grdc-existing-thread,
+.grdc-comment-btn,
+.grdc-collapse-toggle {
+  text-decoration: none;
+  font-style: normal;
+}
+
+.grdc-comment-box {
+  position: relative;
+  margin: 8px 0;
+  padding: 0;
+  border: 1px solid var(--borderColor-default, var(--color-border-default, #d0d7de));
+  border-radius: 6px;
+  background: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+  z-index: 101;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+/* File · line · code-block hint */
+.grdc-comment-box > .grdc-line-info,
+.grdc-reply-box  > .grdc-line-info {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--borderColor-muted, var(--color-border-muted, #d8dee4));
+  background: var(--bgColor-muted, var(--color-canvas-subtle, #f6f8fa));
+  border-radius: 6px 6px 0 0;
+}
+
+/* Toolbar + textarea wrapper */
+.grdc-editor {
+  display: flex;
+  flex-direction: column;
+  position: relative; /* anchor for @-mention dropdown */
+}
+
+/* @-mention autocomplete dropdown.
+   `position: fixed` so it escapes any clipping ancestor (e.g. the reply box
+   has `overflow: hidden` for its border-radius). Coordinates are set in JS
+   via `getBoundingClientRect`. */
+.grdc-mention-dropdown {
+  position: fixed;
+  z-index: 10000;
+  /* Reserve space for ~6 items but cap so it never extends off-screen */
+  max-height: min(260px, 50vh);
+  overflow-y: auto;
+  background: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+  border: 1px solid var(--borderColor-default, var(--color-border-default, #d0d7de));
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  font-size: 13px;
+}
+
+.grdc-mention-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  color: var(--fgColor-default, var(--color-fg-default, #24292f));
+}
+
+.grdc-mention-active,
+.grdc-mention-item:hover {
+  background: var(--bgColor-accent-muted, var(--color-accent-subtle, rgba(9, 105, 218, 0.1)));
+}
+
+.grdc-mention-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--bgColor-neutral-muted, var(--color-neutral-muted, rgba(175, 184, 193, 0.2)));
+}
+
+.grdc-mention-name {
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  font-size: 12px;
+}
+
+/* Write / Preview tabs */
+.grdc-editor-tabs {
+  display: flex;
+  gap: 0;
+  padding: 6px 8px 0;
+  background: var(--bgColor-muted, var(--color-canvas-subtle, #f6f8fa));
+  border-bottom: 1px solid var(--borderColor-muted, var(--color-border-muted, #d8dee4));
+}
+
+.grdc-tab {
+  padding: 6px 12px;
+  margin-bottom: -1px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  cursor: pointer;
+  border-radius: 6px 6px 0 0;
+}
+
+.grdc-tab:hover {
+  color: var(--fgColor-default, var(--color-fg-default, #24292f));
+}
+
+.grdc-tab-active {
+  background: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+  border-color: var(--borderColor-muted, var(--color-border-muted, #d8dee4));
+  color: var(--fgColor-default, var(--color-fg-default, #24292f));
+}
+
+.grdc-editor-preview {
+  padding: 12px;
+  min-height: 80px;
+  font-size: 13px;
+  color: var(--fgColor-default, var(--color-fg-default, #24292f));
+  background: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+  border-radius: 0 0 6px 6px;
+}
+
+.grdc-preview-empty {
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  font-style: italic;
+  margin: 0;
+}
+
+.grdc-editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 10px;
+  background: var(--bgColor-muted, var(--color-canvas-subtle, #f6f8fa));
+  border-bottom: 1px solid var(--borderColor-muted, var(--color-border-muted, #d8dee4));
+}
+
+.grdc-comment-box > .grdc-editor > .grdc-editor-toolbar {
+  /* When directly inside the comment box, sit flush under the line-info header */
+  border-top: none;
+}
+
+.grdc-tb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.grdc-tb-btn:hover {
+  background: var(--control-bgColor-hover, var(--color-action-list-item-default-hover-bg, rgba(208, 215, 222, 0.32)));
+  color: var(--fgColor-default, var(--color-fg-default, #24292f));
+}
+
+.grdc-tb-btn:focus-visible {
+  outline: 2px solid var(--fgColor-accent, var(--color-accent-fg, #0969da));
+  outline-offset: -2px;
+}
+
+.grdc-tb-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--borderColor-default, var(--color-border-default, #d0d7de));
+}
+
+.grdc-editor-textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 0 0 6px 6px;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fgColor-default, var(--color-fg-default, #24292f));
+  background: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+  resize: none; /* auto-grow handles height */
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.grdc-editor-textarea:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--bgColor-accent-emphasis, var(--color-accent-emphasis, #0969da));
+}
+
+.grdc-comment-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 8px 12px;
+  background: var(--bgColor-muted, var(--color-canvas-subtle, #f6f8fa));
+  border-top: 1px solid var(--borderColor-muted, var(--color-border-muted, #d8dee4));
+  border-radius: 0 0 6px 6px;
+}
+
+.grdc-btn {
+  padding: 5px 16px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--button-default-borderColor-rest, var(--color-btn-border, rgba(31, 35, 40, 0.15)));
+  font-family: inherit;
+}
+
+.grdc-btn-primary {
+  background: var(--button-primary-bgColor-rest, var(--color-btn-primary-bg, #1f883d));
+  color: var(--button-primary-fgColor-rest, var(--color-btn-primary-text, #ffffff));
+  border-color: var(--button-primary-borderColor-rest, var(--color-btn-primary-border, rgba(31, 35, 40, 0.15)));
+}
+
+.grdc-btn-primary:hover:not(:disabled) {
+  background: var(--button-primary-bgColor-hover, var(--color-btn-primary-hover-bg, #1a7f37));
+  border-color: var(--button-primary-borderColor-hover, var(--color-btn-primary-border, rgba(31, 35, 40, 0.15)));
+}
+
+.grdc-btn-primary:disabled {
+  background: var(--button-primary-bgColor-disabled, var(--color-btn-primary-bg, #1f883d));
+  color: var(--button-primary-fgColor-disabled, var(--color-btn-primary-text, #ffffff));
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.grdc-btn-cancel {
+  background: var(--button-default-bgColor-rest, var(--color-btn-bg, #f6f8fa));
+  color: var(--button-default-fgColor-rest, var(--color-btn-text, #24292f));
+}
+
+.grdc-btn-cancel:hover:not(:disabled) {
+  background: var(--button-default-bgColor-hover, var(--color-btn-hover-bg, #f3f4f6));
+  border-color: var(--button-default-borderColor-hover, var(--color-btn-border, rgba(31, 35, 40, 0.15)));
+}
+
+.grdc-line-info {
+  font-size: 11px;
+  color: var(--fgColor-muted, var(--color-fg-muted, #656d76));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.grdc-line-input,
+.grdc-line-start-input {
+  width: 60px;
+  padding: 1px 4px;
+  font-size: 11px;
+  border: 1px solid var(--borderColor-default, var(--color-border-default, #d0d7de));
+  border-radius: 3px;
+  background: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+  color: var(--fgColor-default, var(--color-fg-default, #24292f));
+}
+
+.grdc-line-input:focus,
+.grdc-line-start-input:focus {
+  outline: none;
+  border-color: var(--bgColor-accent-emphasis, var(--color-accent-emphasis, #0969da));
+  box-shadow: 0 0 0 2px rgba(9, 105, 218, 0.2);
+}
+
+/* While dragging from one `+` to another to set a multi-line comment range,
+   highlight every mapped block between the anchor and the cursor — same
+   visual idea as GitHub's source-diff yellow range band. */
+.grdc-range-hover {
+  background: var(--bgColor-attention-muted, var(--color-attention-subtle, #fff8c5)) !important;
+  box-shadow: inset 2px 0 0 var(--bgColor-attention-emphasis, var(--color-attention-emphasis, #9a6700));
+}
+
+/* Persistent range tint for existing multi-line comment threads. Quieter
+   than the drag-hover state: just a colored left bar, no full background,
+   so it doesn't visually compete with the comment badge. */
+.grdc-thread-range {
+  box-shadow: inset 3px 0 0 var(--bgColor-attention-emphasis, var(--color-attention-emphasis, #d4a72c));
+  padding-left: 6px;
+}
+
+.grdc-line-hint {
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+}
+
+.grdc-success {
+  color: var(--fgColor-success, var(--color-success-fg, #2da44e));
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.grdc-error {
+  color: var(--fgColor-danger, var(--color-danger-fg, #cf222e));
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+/* ── Existing Comment Threads ─────────────────────────────────────────── */
+
+.grdc-existing-thread {
+  margin: 4px 0 8px 0;
+}
+
+.grdc-thread-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px 5px 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fgColor-accent, var(--color-accent-fg, #0969da));
+  background: var(--bgColor-accent-muted, var(--color-accent-subtle, #ddf4ff));
+  border: 1px solid var(--borderColor-accent-muted, var(--color-accent-muted, #b6e3ff));
+  /* Strong accent stripe on the leading edge so the badge reads as a
+     "flag" attached to its block, not as part of the surrounding prose.
+     Pairs with the subtle pill shape — much harder to skim past while
+     scrolling. */
+  border-left: 3px solid var(--bgColor-accent-emphasis, var(--color-accent-emphasis, #0969da));
+  border-radius: 4px 12px 12px 4px;
+  cursor: pointer;
+  user-select: none;
+  /* Slight lift so the badge sits visually above the prose rather than
+     blending into the line. */
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.grdc-thread-badge:hover {
+  background: var(--borderColor-accent-muted, var(--color-accent-muted, #b6e3ff));
+}
+
+/* Disclosure chevron inside the badge. Rotates 90° clockwise (= points
+   right) when the thread is collapsed, matching GitHub's `▾` ↔ `▸`
+   disclosure pattern. Width is fixed so the badge doesn't reflow as
+   the glyph rotates. */
+.grdc-thread-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  line-height: 1;
+  transition: transform 0.12s ease;
+}
+.grdc-thread-chevron svg { display: block; }
+.grdc-thread-collapsed .grdc-thread-chevron {
+  transform: rotate(-90deg);
+}
+
+.grdc-thread-body {
+  margin-top: 6px;
+  border: 1px solid var(--borderColor-default, var(--color-border-default, #d0d7de));
+  border-radius: 6px;
+  /* Very subtle light-blue wash (~4% alpha) so existing threads read as
+     a distinct surface from surrounding markdown prose without competing
+     with the saturated `--bgColor-accent-muted` blue used by the
+     `.grdc-thread-badge` (💬 pill). Direct rgba — not wrapped in a
+     Primer token — because no Primer var exists at this level of
+     subtlety and the cssTheming test only enforces hex colors. */
+  background: rgba(9, 105, 218, 0.08);
+  overflow: hidden;
+}
+
+.grdc-thread-comment {
+  padding: 8px 12px 6px;
+  border-bottom: 1px solid #eaeef2;
+  /* Transparent so the parent `.grdc-thread-body`'s light blue shows
+     through. The per-comment border-bottom still visually separates
+     individual replies within the thread. */
+  background: transparent;
+}
+
+/* Replies (every comment after the first/head) get a slightly deeper
+   blue wash so they read as "nested under" the head comment without
+   needing more indent. Subtle — same hue family as the thread body,
+   just a few percent darker. */
+.grdc-thread-comment + .grdc-thread-comment {
+  background: rgba(9, 105, 218, 0.05);
+}
+
+.grdc-thread-comment:last-child {
+  border-bottom: none;
+  padding-bottom: 8px;
+}
+
+/* Timeline-style vertical rail connecting replies (matches GitHub's
+   source-diff review thread look). Every comment after the first gets an
+   indent + a thin vertical line on its left edge. The rails on adjacent
+   replies butt together via `top: -1px` so the 1px hairline between
+   comments doesn't break the rail visually. The first comment (the
+   thread head) intentionally has no rail — GitHub's UI works the same
+   way. */
+.grdc-thread-comment + .grdc-thread-comment {
+  position: relative;
+  padding-left: 24px;
+}
+.grdc-thread-comment + .grdc-thread-comment::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: -1px;
+  bottom: 0;
+  width: 2px;
+  background: var(--borderColor-default, var(--color-border-default, #d0d7de));
+}
+
+.grdc-comment-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--fgColor-default, var(--color-fg-default, #24292f));
+  position: relative;
+}
+
+/* 20×20 round avatar to the left of the username. `flex: 0 0 auto` keeps
+   it from being squeezed when the comment is narrow. */
+.grdc-comment-avatar {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bgColor-neutral-muted, var(--color-neutral-muted, rgba(175, 184, 193, 0.2)));
+}
+
+/* Role pill (Owner / Member / Collaborator / Contributor / Author /
+   First-time contributor). All roles use the same neutral chip styling
+   to match GitHub's native source-diff thread look — no special color
+   per role. */
+.grdc-comment-role {
+  display: inline-block;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  background: var(--bgColor-neutral-muted, var(--color-neutral-muted, rgba(175, 184, 193, 0.2)));
+  border: 1px solid var(--borderColor-default, var(--color-border-default, #d0d7de));
+  border-radius: 10px;
+}
+
+/* Username: GitHub uses semibold-ish weight at the comment header.
+   `<strong>` already gives 700 in most user-agents — nudge slightly
+   smaller weight + tighter color so it reads close to GitHub's UI. */
+.grdc-comment-header > strong {
+  font-weight: 600;
+  color: var(--fgColor-default, var(--color-fg-default, #1f2328));
+}
+
+.grdc-comment-time {
+  color: var(--fgColor-muted, var(--color-fg-muted, #59636e));
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.grdc-comment-edit {
+  margin-top: 6px;
+}
+
+.grdc-comment-body {
+  font-size: 13px;
+  color: var(--fgColor-default, var(--color-fg-default, #24292f));
+  line-height: 1.45;
+  word-wrap: break-word;
+}
+
+/* Plain (non-HTML) body keeps line breaks. The .markdown-body variant
+   already comes with block-level elements rendered by GitHub. */
+.grdc-comment-body:not(.markdown-body) {
+  white-space: pre-wrap;
+}
+
+/* Tame GitHub-rendered HTML bodies inside our compact thread layout */
+.grdc-comment-body.markdown-body > :first-child { margin-top: 0; }
+.grdc-comment-body.markdown-body > :last-child  { margin-bottom: 0; }
+.grdc-comment-body.markdown-body p,
+.grdc-comment-body.markdown-body ul,
+.grdc-comment-body.markdown-body ol,
+.grdc-comment-body.markdown-body blockquote,
+.grdc-comment-body.markdown-body pre {
+  margin: 0 0 8px 0;
+}
+.grdc-comment-body.markdown-body ul,
+.grdc-comment-body.markdown-body ol { padding-left: 1.5em; }
+.grdc-comment-body.markdown-body code {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.92em;
+  padding: 0.15em 0.35em;
+  background: var(--bgColor-neutral-muted, var(--color-neutral-muted, rgba(175, 184, 193, 0.2)));
+  border-radius: 4px;
+}
+.grdc-comment-body.markdown-body pre {
+  padding: 8px 10px;
+  background: var(--bgColor-muted, var(--color-canvas-subtle, #f6f8fa));
+  border-radius: 6px;
+  overflow-x: auto;
+}
+.grdc-comment-body.markdown-body pre code {
+  padding: 0;
+  background: transparent;
+}
+.grdc-comment-body.markdown-body blockquote {
+  padding-left: 0.8em;
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  border-left: 3px solid var(--borderColor-default, var(--color-border-default, #d0d7de));
+}
+.grdc-comment-body.markdown-body img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Same rules for the Preview pane */
+.grdc-editor-preview > :first-child { margin-top: 0; }
+.grdc-editor-preview > :last-child  { margin-bottom: 0; }
+.grdc-editor-preview p,
+.grdc-editor-preview ul,
+.grdc-editor-preview ol,
+.grdc-editor-preview blockquote,
+.grdc-editor-preview pre {
+  margin: 0 0 8px 0;
+}
+.grdc-editor-preview ul,
+.grdc-editor-preview ol { padding-left: 1.5em; }
+.grdc-editor-preview code {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.92em;
+  padding: 0.15em 0.35em;
+  background: var(--bgColor-neutral-muted, var(--color-neutral-muted, rgba(175, 184, 193, 0.2)));
+  border-radius: 4px;
+}
+.grdc-editor-preview pre {
+  padding: 8px 10px;
+  background: var(--bgColor-muted, var(--color-canvas-subtle, #f6f8fa));
+  border-radius: 6px;
+  overflow-x: auto;
+}
+.grdc-editor-preview pre code {
+  padding: 0;
+  background: transparent;
+}
+.grdc-editor-preview blockquote {
+  padding-left: 0.8em;
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  border-left: 3px solid var(--borderColor-default, var(--color-border-default, #d0d7de));
+}
+
+/* Compact comment-header actions. Copy link and Copy Markdown are available
+  on every visible comment; Edit/Delete remain limited to the user's own
+  comments, and Delete keeps GitHub's destructive colour. */
+.grdc-comment-copy-link,
+.grdc-comment-copy-markdown,
+.grdc-comment-edit-link,
+.grdc-comment-delete-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fgColor-accent, var(--color-accent-fg, #0969da));
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.grdc-comment-copy-link {
+  margin-left: auto;
+}
+
+.grdc-comment-copy-markdown,
+.grdc-comment-edit-link,
+.grdc-comment-delete-link {
+  margin-left: 8px;
+}
+
+.grdc-comment-copy-link:hover,
+.grdc-comment-copy-markdown:hover,
+.grdc-comment-edit-link:hover,
+.grdc-comment-delete-link:hover {
+  text-decoration: underline;
+}
+
+.grdc-comment-delete-link {
+  color: var(--fgColor-danger, var(--color-danger-fg, #cf222e));
+}
+
+.grdc-comment-copy-link:disabled,
+.grdc-comment-copy-markdown:disabled,
+.grdc-comment-edit-link:disabled,
+.grdc-comment-delete-link:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* ── Thread state: resolved / outdated ────────────────────────────────── */
+
+.grdc-existing-thread.grdc-resolved-hidden {
+  display: none !important;
+}
+
+.grdc-thread-resolved .grdc-thread-badge {
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  background: var(--bgColor-neutral-muted, var(--color-neutral-muted, #eaeef2));
+  border-color: var(--borderColor-default, var(--color-border-default, #d0d7de));
+  opacity: 0.85;
+}
+
+.grdc-thread-resolved .grdc-thread-body {
+  opacity: 0.7;
+}
+
+.grdc-thread-outdated .grdc-thread-badge {
+  background: var(--bgColor-attention-muted, var(--color-attention-subtle, #fff8c5));
+  border-color: var(--borderColor-attention-muted, var(--color-attention-muted, #d4a72c));
+  color: var(--fgColor-attention, var(--color-attention-fg, #7d4e00));
+}
+
+/* ── Thread actions (reply / resolve) ─────────────────────────────────── */
+
+.grdc-thread-actions {
+  padding: 8px 12px;
+  background: var(--bgColor-muted, var(--color-canvas-subtle, #f6f8fa));
+  border-top: 1px solid var(--borderColor-muted, var(--color-border-muted, #d8dee4));
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Reply box: same native-style chrome as the comment box, but inside the
+   existing thread actions row. */
+.grdc-reply-box {
+  flex: 1 1 100%;
+  margin-top: 8px;
+  background: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+  border: 1px solid var(--borderColor-default, var(--color-border-default, #d0d7de));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.prose-diff .grdc-removed-hidden,
+.prose-diff.grdc-removed-hidden {
+  display: none !important;
+}
+
+/* ─── Threads sidebar (v1) ────────────────────────────────────────────────
+   Right-docked floating panel listing all existing threads on the page.
+   Click a card to jump to that thread. Header carries prev/next nav. */
+.grdc-sidebar {
+  position: fixed;
+  /* Default position: sit on the title line (top of the PR page where
+     the title / status / reviewer chips live, around y ~16) and
+     horizontally centered. This avoids occluding any file content in
+     the diff view below. Users can drag-and-drop to relocate; their
+     position is persisted in localStorage and restored on next visit.
+     Shift+T resets back to these defaults.
+     `left: 50%` + `transform: translateX(-50%)` is the standard
+     horizontal-center trick for a fixed-position element of dynamic
+     width. JS dragging sets explicit `left` + `transform: none` to
+     pin to the dragged location instead. */
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 462px;
+  height: auto;
+  min-width: 462px;
+  min-height: 120px;
+  /* Cap height but NOT width — narrow viewports should still let the
+     sidebar be 462px (users will scroll the page horizontally if needed,
+     and the alternative is the funnel + nav clusters getting clipped
+     because `max-width: 90vw` would cap the sidebar below its content).
+     Width fits typical counters and the What's new button with no slack;
+     496px when Listening is enabled (its button). Longer counts widen the
+     sidebar via fitSidebarToHeader() in content.js.
+     See `.grdc-sidebar-collapsed` comment. */
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  /* Container query target so .grdc-sidebar-nav-glyph can hide itself
+     when the sidebar's own width drops below ~260px (not the viewport's). */
+  container-type: inline-size;
+  container-name: grdc-sidebar;
+  /* Opaque pale blue — NOT rgba. The sidebar sits ON TOP of page content,
+     so any alpha < 1 lets the underlying prose bleed through (visible
+     especially when scrolled past tall content). #eaf2fb is the rough
+     opaque equivalent of `rgba(9, 105, 218, 0.08)` rendered over white. */
+  background: var(--bgColor-accent-subtle, #eaf2fb);
+  border: 1px solid var(--borderColor-default, var(--color-border-default, #d0d7de));
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  color: var(--fgColor-default, var(--color-fg-default, #1f2328));
+  z-index: 100;
+  /* Both axes resizable, with min-width: 462px and min-height: 120px
+     floors enforced via CSS. The browser's native resize handle respects
+     `min-width` / `min-height`, so users can grow but not shrink past
+     these. Allowing horizontal resize lets people widen the sidebar to
+     read longer card snippets without truncation. */
+  resize: both;
+  overflow: hidden;
+}
+/* When collapsed, suppress the resize handle (would be a confusing
+   affordance on a 1-line widget) AND override any persisted height so
+   the sidebar shrinks to just the header. `min-height: 0` is required
+   because the uncollapsed rule sets `min-height: 120px`.
+   The collapsed strip uses the compact minimum width, regardless of an
+   expanded sidebar's saved width. */
+.grdc-sidebar-collapsed {
+  resize: none;
+  height: auto !important;
+  min-height: 0 !important;
+  /* Collapsed always snaps to the locked min-width regardless of any
+     user-resized expanded width. Earlier versions inherited the expanded
+     width which left a wide empty strip when the user had resized the
+     sidebar large; now the collapsed strip is always the same compact
+     size matching the locked width.
+     The width leaves room for both counters and the What's new button. */
+  width: 462px !important;
+}
+/* Keep the collapsed strip on one row, like the expanded header. */
+.grdc-sidebar-collapsed .grdc-sidebar-header { flex-wrap: nowrap; }
+.grdc-sidebar-collapsed .grdc-sidebar-list { display: none; }
+.grdc-sidebar-collapsed .grdc-sidebar-header { border-bottom: none; }
+/* Note: in collapsed mode we INTENTIONALLY keep both nav clusters
+   visible (.grdc-sidebar-nav and .grdc-sidebar-changes-nav). The at-a-
+   glance `[↑ ± N/M ↓] │ [↑ 💬 N/M ↓]` counters were the whole point of
+   collapsing — losing them defeats the purpose of the slim strip. The
+   minimum width on .grdc-sidebar-collapsed above ensures the strip
+   stays wide enough to fit both clusters + filter + book on one row. */
+.grdc-sidebar-header {
+  display: flex;
+  align-items: center;
+  /* Keep the navigation bar on one row. */
+  flex-wrap: nowrap;
+  /* Keep groups compact without reducing button hit targets. */
+  gap: 4px;
+  /* Compact padding keeps controls clear of the rounded corners. */
+  padding: 0 8px;
+  /* Compact 40px bar height (option B — 80% of v2 spec's 48px). Still
+   * bigger than 1.5.0's ~30px and gives breathing room for 16px icons. */
+  min-height: 40px;
+  border-bottom: 1px solid var(--borderColor-default, var(--color-border-default, #c3d4ea));
+  /* Match GitHub's link blue (`--fgColor-accent` — `#0969da` light,
+     `#2f81f7` dark) so the header reads as "part of GitHub's UI". Using
+     the link token instead of `bgColor-accent-emphasis` keeps the shade
+     identical to in-page links in both themes. Text/icons stay white via
+     the rule below. */
+  background: var(--fgColor-accent, var(--color-accent-fg, #0969da));
+  color: var(--fgColor-onEmphasis, var(--color-fg-on-emphasis, #ffffff));
+  border-top-left-radius: 6px;
+  border-top-right-radius: 6px;
+  cursor: move;
+  user-select: none;
+}
+.grdc-sidebar-dragging {
+  opacity: 0.85;
+  cursor: grabbing;
+}
+.grdc-sidebar-dragging .grdc-sidebar-header { cursor: grabbing; }
+/* Header buttons: white icons (100%), 28×28 click target (option B — 80%
+   of v2 spec's 32×32). `padding: 6px` on a 16×16 SVG = 28×28 total. */
+.grdc-sidebar-header button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 0;
+  color: var(--fgColor-onEmphasis, var(--color-fg-on-emphasis, #ffffff));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.grdc-sidebar-header button[hidden] {
+  display: none;
+}
+.grdc-sidebar-header button:hover {
+  /* Hover state per v2 spec: subtle white wash. */
+  background: rgba(255, 255, 255, 0.1);
+  border-color: transparent;
+}
+.grdc-sidebar-header button:active {
+  /* Active / pressed state per v2 spec: slightly stronger background. */
+  background: rgba(255, 255, 255, 0.2);
+}
+.grdc-sidebar-header button svg { display: block; }
+/* 1×22px vertical separator (option B — ~55% of the 40px bar height,
+   keeping the spec's visual proportion). White at 24% opacity. */
+.grdc-sidebar-separator {
+  display: inline-block;
+  width: 1px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.24);
+  flex-shrink: 0;
+}
+/* Cluster wrappers keep the chevrons + icon + count together. */
+.grdc-sidebar-nav,
+.grdc-sidebar-changes-nav {
+  display: inline-flex;
+  align-items: center;
+  /* 4px gap between icon, count, and chevrons inside a cluster (compact
+     v2: spec says 8px, we use 4 to keep the cluster tight). */
+  gap: 4px;
+}
+/* Counts (informational, 60% white, 12px Medium for the compact bar).
+   `min-width` sized to fit the file-scoped format (e.g. `3/8 (45)`)
+   with a bit of slack for 3-digit totals. Tabular nums = monospace
+   digits so the width doesn't jitter as digits change. */
+.grdc-sidebar-changes-count,
+.grdc-sidebar-count {
+  min-width: 56px;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.6);
+}
+/* File-scoped counter format (1.8.0 Option 3a): "3/8 (45)" where the
+   parenthetical is the PR-wide total, dimmer than the primary N/M. Ships
+   inside a `<span class="grdc-sidebar-count-total">(45)</span>` next to
+   the primary text — see `renderScopedCounter` in content.js. Reducing
+   opacity + slightly smaller size gives it hint-level presence without
+   dropping it entirely (we still want the "how heavy is this PR?"
+   signal at first glance). */
+.grdc-sidebar-count-total {
+  opacity: 0.7;
+  font-size: 11px;
+  margin-left: 2px;
+}
+/* When the currently-viewed file has 0 items of this kind (no threads /
+   no changes here), grey the whole counter row so the user sees at a
+   glance "nothing to walk here". The dim total tail stays visible so
+   the PR-wide count is still readable. */
+.grdc-sidebar-count-empty {
+  opacity: 0.5;
+}
+.grdc-sidebar-header .grdc-sidebar-collapse,
+.grdc-sidebar-header .grdc-sidebar-prev,
+.grdc-sidebar-header .grdc-sidebar-next,
+.grdc-sidebar-header .grdc-sidebar-header-filter,
+.grdc-sidebar-header .grdc-sidebar-release-notes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+}
+.grdc-sidebar-header .grdc-sidebar-collapse svg,
+.grdc-sidebar-header .grdc-sidebar-prev svg,
+.grdc-sidebar-header .grdc-sidebar-next svg,
+.grdc-sidebar-header-filter svg,
+.grdc-sidebar-release-notes svg { display: block; }
+.grdc-sidebar-header-filter {
+  position: relative;
+  flex-shrink: 0;
+  margin-left: auto;
+  margin-right: 0;
+  transition: opacity 0.12s, background 0.12s, color 0.12s;
+}
+.grdc-sidebar-release-notes {
+  position: relative;
+  flex-shrink: 0;
+}
+.grdc-release-notes-indicator {
+  display: none;
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid white;
+  border-radius: 50%;
+  background: var(--bgColor-danger-emphasis, var(--color-danger-emphasis, #d1242f));
+}
+.grdc-sidebar-release-notes[data-unread="true"] .grdc-release-notes-indicator {
+  display: block;
+}
+.grdc-filter-indicator {
+  display: none;
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: currentColor;
+}
+.grdc-sidebar-header-filter[data-filtered="true"] .grdc-filter-indicator {
+  display: block;
+}
+.grdc-sidebar-collapsed .grdc-sidebar-header-filter {
+  display: inline-flex;
+  opacity: 0.7;
+}
+.grdc-sidebar-collapsed:hover .grdc-sidebar-header-filter,
+.grdc-sidebar-collapsed .grdc-sidebar-header-filter:focus-visible {
+  opacity: 1;
+}
+.grdc-sidebar-header-filter:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.grdc-sidebar-header .grdc-sidebar-header-filter[data-filtered="true"] {
+  opacity: 1;
+  color: var(--fgColor-accent, var(--color-accent-fg, #0969da));
+  background: var(--fgColor-onEmphasis, var(--color-fg-on-emphasis, #ffffff));
+  border-color: transparent;
+}
+/* (The `.grdc-sidebar-count` rule now lives next to `.grdc-sidebar-changes-count`
+   higher up — both counters share styling so the two clusters render
+   symmetrically. Don't re-add a rule here without also removing it there.) */
+.grdc-view-options {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 244px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--borderColor-default, var(--color-border-default, #d0d7de));
+  border-radius: 6px;
+  background: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+  color: var(--fgColor-default, var(--color-fg-default, #1f2328));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  font-size: 13px;
+}
+.grdc-view-options-title {
+  padding: 4px 8px;
+  font-weight: 600;
+}
+.grdc-view-options fieldset {
+  min-width: 0;
+  margin: 4px 0;
+  padding: 0;
+  border: 0;
+}
+.grdc-view-options legend {
+  padding: 4px 8px;
+  font-weight: 600;
+}
+.grdc-restore-defaults {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 16px);
+  min-height: 32px;
+  margin: 8px;
+  padding: 5px 12px;
+  border: 1px solid var(--button-default-borderColor-rest, var(--color-btn-border, rgba(31, 35, 40, 0.15)));
+  border-radius: 6px;
+  background: var(--button-default-bgColor-rest, var(--color-btn-bg, #f6f8fa));
+  color: var(--button-default-fgColor-rest, var(--color-btn-text, #24292f));
+  font: inherit;
+  font-weight: 500;
+  text-align: center;
+  transition: background-color 0.12s, border-color 0.12s, box-shadow 0.12s;
+  cursor: pointer;
+}
+.grdc-restore-defaults:hover:not(:disabled) {
+  background: var(--button-default-bgColor-hover, var(--color-btn-hover-bg, #f3f4f6));
+  border-color: var(--button-default-borderColor-hover, var(--color-btn-border, rgba(31, 35, 40, 0.15)));
+}
+.grdc-restore-defaults:focus-visible {
+  outline: 2px solid var(--fgColor-accent, var(--color-accent-fg, #0969da));
+  outline-offset: 2px;
+}
+.grdc-restore-defaults:disabled {
+  background: var(--bgColor-muted, var(--color-canvas-subtle, #f6f8fa));
+  color: var(--fgColor-muted, var(--color-fg-muted, #656d76));
+  cursor: not-allowed;
+}
+.grdc-view-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.grdc-sidebar-list {
+  overflow-y: auto;
+  padding: 4px;
+  flex: 1;
+  /* White backdrop so each tinted card visually pops against the list. */
+  background: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+}
+/* Empty-state card shown inside the threads pane when there are no
+   threads to display. Doubles as the primary CTA for "Render all
+   Markdown files as rich-diff" so users landing on a /changes page in
+   source-diff mode have an obvious next step. */
+.grdc-sidebar-empty {
+  padding: 16px 12px;
+  text-align: center;
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+}
+.grdc-sidebar-empty-msg {
+  margin: 0 0 12px 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.grdc-sidebar-empty-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--fgColor-accent, var(--color-accent-fg, #0969da));
+  color: var(--fgColor-onEmphasis, var(--color-fg-on-emphasis, #ffffff));
+  border: 1px solid var(--fgColor-accent, var(--color-accent-fg, #0969da));
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: filter 0.12s;
+}
+.grdc-sidebar-empty-cta:hover { filter: brightness(1.08); }
+.grdc-sidebar-empty-cta:active { filter: brightness(0.95); }
+.grdc-sidebar-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  /* Subtle blue card on white list — same family as the sidebar shell
+     and thread-body tints so the whole review-tool surface reads as a
+     coherent set. */
+  background: rgba(9, 105, 218, 0.08);
+  border: 1px solid var(--borderColor-muted, var(--color-border-muted, #d8dee4));
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.grdc-sidebar-card:hover {
+  background: var(--bgColor-muted, var(--color-canvas-subtle, #f6f8fa));
+  border-color: var(--borderColor-default, var(--color-border-default, #d0d7de));
+}
+/* Suppress the browser's default focus ring on the card <button>. After a
+   click the button retains focus (and so its focus ring), but keyboard
+   navigation via j/k only advances our own `.grdc-sidebar-card-active`
+   marker via a programmatic `.click()` which doesn't move focus. Result
+   without this rule: the originally-clicked card keeps the focus ring AND
+   the keyboard-current card gets the active ring → two blue rings at once.
+   Our `.grdc-sidebar-card-active` style is the sole visual indicator. */
+.grdc-sidebar-card:focus { outline: none; }
+.grdc-sidebar-card-active {
+  border-color: var(--bgColor-accent-emphasis, var(--color-accent-emphasis, #0969da));
+  box-shadow: 0 0 0 2px var(--bgColor-accent-muted, rgba(9, 105, 218, 0.15));
+}
+.grdc-sidebar-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  margin-bottom: 4px;
+}
+.grdc-sidebar-card-user { font-weight: 600; }
+.grdc-sidebar-card-loc {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 60%;
+}
+.grdc-sidebar-card-body {
+  font-size: 12px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  position: relative;
+}
+/* Prominent "more content hidden" indicator. Replaces the faint trailing
+   `…` character with a clearly-visible filled pill in the bottom-right
+   corner of the card body — like GitHub's "Show more" affordance but
+   compact. Only added when buildSnippet had to character-truncate the
+   body (caller adds `.grdc-sidebar-card-body-truncated`). */
+.grdc-sidebar-card-body-truncated {
+  padding-right: 22px; /* reserve space for the pill */
+}
+.grdc-sidebar-card-body-truncated::after {
+  content: '…';
+  position: absolute;
+  right: 4px;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 14px;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--fgColor-default, var(--color-fg-default, #1f2328));
+  background: var(--bgColor-accent-muted, var(--color-accent-subtle, #ddf4ff));
+  border: 1px solid var(--borderColor-accent-muted, var(--color-accent-muted, #b6e3ff));
+  border-radius: 4px;
+}
+.grdc-sidebar-card-tags {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.grdc-sidebar-card-resolved { opacity: 0.55; }
+.grdc-sidebar-card-resolved .grdc-sidebar-card-body { text-decoration: line-through; }
+
+/* Tabs (v1.1: Threads | Outline) */
+.grdc-sidebar-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--borderColor-muted, var(--color-border-muted, #d8dee4));
+  background: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+}
+.grdc-sidebar-tab {
+  flex: 1;
+  padding: 6px 8px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  font: inherit;
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  font-weight: 500;
+}
+.grdc-sidebar-tab:hover {
+  background: var(--bgColor-muted, var(--color-canvas-subtle, #f6f8fa));
+}
+.grdc-sidebar-tab-active {
+  color: var(--fgColor-default, var(--color-fg-default, #1f2328));
+  border-bottom-color: var(--bgColor-accent-emphasis, var(--color-accent-emphasis, #0969da));
+}
+.grdc-sidebar-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.grdc-release-notes {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 12px 16px;
+  background: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+  color: var(--fgColor-default, var(--color-fg-default, #1f2328));
+}
+.grdc-release-notes[hidden],
+.grdc-release-notes-open .grdc-sidebar-tabs,
+.grdc-release-notes-open .grdc-sidebar-pane,
+.grdc-sidebar-collapsed .grdc-release-notes { display: none; }
+.grdc-release-notes-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.grdc-release-notes h2 { margin: 0; font-size: 15px; }
+.grdc-release-notes-close {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+}
+.grdc-release-notes-history {
+  min-height: 0;
+  overflow-y: auto;
+}
+.grdc-release-notes-history h3 { margin: 12px 0 4px; font-size: 13px; }
+.grdc-release-notes-history h4 { margin: 10px 0 4px; font-size: 12px; }
+.grdc-release-notes-history ul { margin: 0; padding-left: 20px; }
+.grdc-release-notes-history li { margin: 6px 0; }
+
+/* Outline pane */
+.grdc-sidebar-outline-toolbar {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--borderColor-muted, var(--color-border-muted, #d8dee4));
+  background: var(--bgColor-muted, var(--color-canvas-subtle, #f6f8fa));
+}
+.grdc-sidebar-outline-toolbar button {
+  padding: 2px 8px;
+  background: var(--bgColor-default, var(--color-canvas-default, #ffffff));
+  border: 1px solid var(--borderColor-default, var(--color-border-default, #d0d7de));
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  color: var(--fgColor-default, var(--color-fg-default, #1f2328));
+}
+.grdc-sidebar-outline-toolbar button:hover {
+  background: var(--bgColor-neutral-muted, var(--color-neutral-muted, rgba(175, 184, 193, 0.2)));
+}
+.grdc-sidebar-outline-tree {
+  overflow-y: auto;
+  padding: 4px 0;
+  flex: 1;
+}
+.grdc-sidebar-outline-file {
+  /* Button-element reset — the JS uses <button> so this label is clickable
+     (jumps Changes/Threads counters to this file's first card). Strip the
+     default browser button chrome and re-apply the original visual style. */
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+  padding: 6px 10px 4px;
+  font-size: 10px;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: none;
+  border-top: 1px solid var(--borderColor-muted, var(--color-border-muted, #d8dee4));
+  margin-top: 4px;
+  /* Long labels still get a normal right-side ellipsis as a safety net;
+     the JS already shortens to `…/parent/file.md` so this rarely fires. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.12s, color 0.12s;
+}
+.grdc-sidebar-outline-file:hover {
+  background: var(--bgColor-muted, var(--color-canvas-subtle, #f6f8fa));
+  color: var(--fgColor-default, var(--color-fg-default, #1f2328));
+}
+.grdc-sidebar-outline-file:first-child { border-top: none; margin-top: 0; }
+.grdc-sidebar-outline-row {
+  display: flex;
+  align-items: baseline;
+  width: 100%;
+  padding: 2px 8px 2px 0;
+  line-height: 1.4;
+}
+.grdc-sidebar-outline-row:hover {
+  background: var(--bgColor-muted, var(--color-canvas-subtle, #f6f8fa));
+}
+.grdc-sidebar-outline-chevron {
+  flex: 0 0 auto;
+  width: 18px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  font-size: 14px;
+  line-height: 1;
+  user-select: none;
+  margin-right: 4px;
+}
+.grdc-sidebar-outline-chevron:hover {
+  color: var(--fgColor-default, var(--color-fg-default, #1f2328));
+}
+.grdc-sidebar-outline-label {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: var(--fgColor-default, var(--color-fg-default, #1f2328));
+  text-align: left;
+}
+.grdc-sidebar-outline-active {
+  /* Bumped in 1.8.0 for visibility. The 1.5.0 tint (12% opacity blue +
+     2px rail) was so faint against Primer's neutral background that users
+     didn't notice the follow-highlight moving as they scrolled. Now:
+     stronger accent tint, a 3px solid rail flush with the row's left
+     edge, and bold text on the active heading so it reads at a glance. */
+  background: var(--bgColor-accent-muted, var(--color-accent-subtle, rgba(9, 105, 218, 0.22)));
+  border-left: 3px solid var(--bgColor-accent-emphasis, var(--color-accent-emphasis, #0969da));
+}
+.grdc-sidebar-outline-active .grdc-sidebar-outline-text {
+  font-weight: 600;
+  color: var(--fgColor-accent, var(--color-accent-fg, #0969da));
+}
+
+/* GitHub file-tree "current file" highlight (v1.8.0 finishing touch,
+   2026-07). Applied by `highlightFileTreeRows()` to any anchor in
+   GitHub's own left-side file tree, "Jump to file" dropdown, or
+   file-list overview that points at the file currently in the middle
+   view. Purely visual — we don't touch GitHub's own active-state
+   indicator, so this can coexist with whatever GitHub renders as its
+   own "you clicked this" cue. Uses `!important` on the background
+   because some tree implementations set an inline `background` on the
+   anchor's parent row that would otherwise win the cascade.
+   Applied at the ANCHOR level (not the row) because we can't reliably
+   traverse to the row wrapper — different tree UIs use different
+   ancestor structures (li vs div vs [role=treeitem]). The anchor
+   typically fills its row so the visual effect is the same. */
+.grdc-file-tree-active {
+  background: var(--bgColor-accent-muted, var(--color-accent-subtle, rgba(9, 105, 218, 0.18))) !important;
+  box-shadow: inset 3px 0 0 0 var(--bgColor-accent-emphasis, var(--color-accent-emphasis, #0969da));
+  font-weight: 600;
+}
+.grdc-sidebar-outline-text {
+  display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: calc(100% - 60px);
+  vertical-align: middle;
+}
+.grdc-sidebar-outline-count {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  background: var(--bgColor-neutral-muted, var(--color-neutral-muted, rgba(175, 184, 193, 0.2)));
+  border-radius: 10px;
+  font-size: 10px;
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+  vertical-align: middle;
+}
+.grdc-sidebar-outline-level-1 { font-weight: 600; }
+.grdc-sidebar-outline-level-2 { font-weight: 500; }
+
+/* Collapsed state hides both panes and the tabs row too. */
+.grdc-sidebar-collapsed .grdc-sidebar-tabs,
+.grdc-sidebar-collapsed .grdc-sidebar-pane { display: none; }
+
+/* ── Changes pane ─────────────────────────────────────────────────────
+   The list pane that backs the Changes tab. Cards mirror the Threads
+   cards (same overall shape, padding, hover) but each card has:
+   • a leading kind glyph (+ / − / ±) tinted to match the kind
+   • a coloured 3px left rail so a quick scroll through the list reads
+     as "green added, red removed, orange mixed" without reading text. */
+.grdc-sidebar-changes-list {
+  overflow-y: auto;
+  padding: 4px 0;
+  flex: 1;
+}
+.grdc-sidebar-card-change {
+  /* Override the Threads card's blue accent stripe so each change kind
+     can paint its own colour without competing. */
+  border-left: 3px solid var(--borderColor-muted, var(--color-border-muted, #d8dee4));
+}
+.grdc-sidebar-card-change-added {
+  border-left-color: var(--bgColor-success-emphasis, var(--color-success-emphasis, #1f883d));
+}
+.grdc-sidebar-card-change-removed {
+  border-left-color: var(--bgColor-danger-emphasis, var(--color-danger-emphasis, #cf222e));
+}
+.grdc-sidebar-card-change-mixed {
+  border-left-color: var(--bgColor-attention-emphasis, var(--color-attention-emphasis, #9a6700));
+}
+.grdc-sidebar-card-change-kind {
+  display: inline-block;
+  min-width: 18px;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1;
+  margin-right: 8px;
+}
+.grdc-sidebar-card-change-added .grdc-sidebar-card-change-kind {
+  color: var(--fgColor-success, var(--color-success-fg, #1a7f37));
+}
+.grdc-sidebar-card-change-removed .grdc-sidebar-card-change-kind {
+  color: var(--fgColor-danger, var(--color-danger-fg, #cf222e));
+}
+.grdc-sidebar-card-change-mixed .grdc-sidebar-card-change-kind {
+  color: var(--fgColor-attention, var(--color-attention-fg, #9a6700));
+}
+
+/* Whole-file summary card (1.7.0) — emitted for ADDED / REMOVED files
+   instead of per-block flooding. The card uses the same coloured left
+   rail as a regular change card (green for added, red for removed) but
+   carries a bold "NEW FILE" / "DELETED" label inline with the file
+   name, and the body shows the file's first heading as a one-line
+   preview. */
+.grdc-sidebar-card-wholefile .grdc-sidebar-card-wholefile-label {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 1px 6px;
+  margin-right: 6px;
+  border-radius: 3px;
+  text-transform: uppercase;
+}
+.grdc-sidebar-card-change-added.grdc-sidebar-card-wholefile .grdc-sidebar-card-wholefile-label {
+  color: var(--fgColor-success, var(--color-success-fg, #1a7f37));
+  background: var(--bgColor-success-muted, var(--color-success-subtle, #dafbe1));
+  border: 1px solid var(--borderColor-success-muted, var(--color-success-muted, #4ac26b));
+}
+.grdc-sidebar-card-change-removed.grdc-sidebar-card-wholefile .grdc-sidebar-card-wholefile-label {
+  color: var(--fgColor-danger, var(--color-danger-fg, #cf222e));
+  background: var(--bgColor-danger-muted, var(--color-danger-subtle, #ffebe9));
+  border: 1px solid var(--borderColor-danger-muted, var(--color-danger-muted, #ff8182));
+}
+/* Whole-file card body reads as a one-line preview, no wrap or
+   line-clamp shenanigans (regular change cards clamp at 2 lines). */
+.grdc-sidebar-card-wholefile .grdc-sidebar-card-body {
+  -webkit-line-clamp: 1;
+  font-style: italic;
+  color: var(--fgColor-muted, var(--color-fg-muted, #57606a));
+}
+
+/* Brief highlight pulse on the badge after click-to-jump. */
+.grdc-thread-flash {
+  animation: grdc-flash 1.2s ease-out;
+}
+/* Same pulse for changes — lands on the block itself (no badge to flash). */
+.grdc-change-flash {
+  animation: grdc-flash 1.2s ease-out;
+}
+@keyframes grdc-flash {
+  0%   { box-shadow: 0 0 0 0 var(--bgColor-accent-emphasis, rgba(9, 105, 218, 0.7)); }
+  50%  { box-shadow: 0 0 0 8px var(--bgColor-accent-muted, rgba(9, 105, 218, 0.25)); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); }
+}
+
+/* ── Render-all-md loading overlay ─────────────────────────────────────
+   While "Render all Markdown files as rich-diff" is scrolling the page
+   to force GitHub's lazy-rendered file headers, hide the visible scroll
+   behind a translucent splash so the user just sees a brief "Loading…"
+   instead of the page jumping top → bottom → back. */
+.grdc-render-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 17, 23, 0.55);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: all;
+  animation: grdc-overlay-fade-in 120ms ease-out;
+}
+.grdc-render-overlay-card {
+  background: var(--fgColor-accent, var(--color-accent-fg, #0969da));
+  color: var(--fgColor-onEmphasis, var(--color-fg-on-emphasis, #ffffff));
+  padding: 12px 20px;
+  border-radius: 6px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  min-width: min(320px, calc(100vw - 32px));
+  display: grid;
+  gap: 10px;
+}
+.grdc-render-overlay-progress {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.grdc-render-overlay-progress > span {
+  display: block;
+  width: var(--grdc-render-progress, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fgColor-onEmphasis, var(--color-fg-on-emphasis, #ffffff));
+  transition: width 120ms ease-out;
+}
+.grdc-render-overlay-progress-indeterminate > span {
+  width: 35%;
+  animation: grdc-render-progress-slide 1s ease-in-out infinite;
+}
+.grdc-render-overlay-cancel {
+  justify-self: end;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 5px 12px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.grdc-render-overlay-cancel:hover,
+.grdc-render-overlay-cancel:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@keyframes grdc-overlay-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes grdc-render-progress-slide {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(330%); }
+}
+
+/* ── Dark mode overrides ───────────────────────────────────────────────
+   When users browse GitHub with the OS in dark mode AND the page does NOT
+   define Primer's --bgColor-* tokens (some PR variants, blob-view embeds,
+   certain Enterprise themes), our `#fff` / `#eaf2fb` fallbacks fire and
+   the sidebar / thread badges look glaringly bright. This block forces
+   sensible dark values via rgba() (rgba avoids the cssTheming "standalone
+   hex" lint rule). Only kicks in under prefers-color-scheme: dark, so it
+   never overrides Primer's own light-mode styling. */
+@media (prefers-color-scheme: dark) {
+  /* Sidebar shell: dark navy with faint blue tint */
+  .grdc-sidebar {
+    background: rgba(28, 36, 56, 1);
+    border-color: rgba(48, 54, 61, 1);
+  }
+  /* Sidebar header: match GitHub's dark-mode link blue (`#2f81f7`) so
+     the collapsed bar reads the same as in-page links against the dark
+     canvas. Explicit rgba because some PR variants / Enterprise themes
+     don't expose the Primer accent tokens. */
+  .grdc-sidebar-header {
+    background: rgba(47, 129, 247, 1);
+    border-color: rgba(48, 54, 61, 1);
+    color: rgba(255, 255, 255, 1);
+  }
+  /* List backdrop: GitHub dark canvas */
+  .grdc-sidebar-list {
+    background: rgba(13, 17, 23, 1);
+  }
+  /* Tabs row + outline toolbar: dark canvas */
+  .grdc-sidebar-tabs,
+  .grdc-sidebar-outline-toolbar,
+  .grdc-release-notes {
+    background: rgba(13, 17, 23, 1);
+    color: rgba(230, 237, 243, 1);
+    border-color: rgba(48, 54, 61, 1);
+  }
+  .grdc-sidebar-outline-toolbar button {
+    background: rgba(33, 38, 45, 1);
+    color: rgba(230, 237, 243, 1);
+    border-color: rgba(48, 54, 61, 1);
+  }
+  .grdc-sidebar-outline-toolbar button:hover {
+    background: rgba(48, 54, 61, 1);
+  }
+  /* Cards: slightly lifted surface on dark */
+  .grdc-sidebar-card {
+    background: rgba(33, 38, 45, 1);
+    border-color: rgba(48, 54, 61, 1);
+    color: rgba(230, 237, 243, 1);
+  }
+  .grdc-sidebar-card:hover {
+    background: rgba(48, 54, 61, 1);
+  }
+  /* Thread badge: dark blue pill rather than glaring light blue */
+  .grdc-thread-badge {
+    background: rgba(56, 139, 253, 0.15);
+    border-color: rgba(56, 139, 253, 0.4);
+    color: rgba(121, 192, 255, 1);
+  }
+  .grdc-thread-badge:hover {
+    background: rgba(56, 139, 253, 0.25);
+  }
+  /* Thread body wash: subtle on dark */
+  .grdc-thread-body {
+    background: rgba(56, 139, 253, 0.06);
+  }
+}
+
+/* Listen to the changes (read aloud): opt-in via View options → Enable Listening.
+   Off: no play button, speed or voice. On: one more button and cluster gap. */
+.grdc-sidebar:not(.grdc-listen-on) .grdc-sidebar-listen,
+.grdc-sidebar:not(.grdc-listen-on) .grdc-listen-setting { display: none; }
+.grdc-sidebar.grdc-listen-on { width: 496px; min-width: 496px; }
+.grdc-sidebar.grdc-listen-on.grdc-sidebar-collapsed { width: 496px !important; }
+/* Hiding What's new frees its 24px button and 4px gap. */
+.grdc-sidebar.grdc-release-notes-off { width: 434px; min-width: 434px; }
+.grdc-sidebar.grdc-release-notes-off.grdc-sidebar-collapsed { width: 434px !important; }
+.grdc-sidebar.grdc-listen-on.grdc-release-notes-off { width: 468px; min-width: 468px; }
+.grdc-sidebar.grdc-listen-on.grdc-release-notes-off.grdc-sidebar-collapsed { width: 468px !important; }
+/* Play / stop toggle in the Changes nav. */
+.grdc-sidebar-listen .grdc-listen-pause,
+.grdc-sidebar-listen[aria-pressed="true"] .grdc-listen-play { display: none; }
+.grdc-sidebar-listen[aria-pressed="true"] .grdc-listen-pause { display: block; }
+/* The bar is accent-blue with white icons, so "on" is a light fill, not a color. */
+.grdc-sidebar-header .grdc-sidebar-listen[aria-pressed="true"] { background: rgba(255, 255, 255, 0.2); }
+.grdc-sidebar-header .grdc-sidebar-listen:disabled { opacity: 0.4; cursor: not-allowed; }
+.grdc-sidebar-header .grdc-sidebar-listen.grdc-listen-error { box-shadow: inset 0 0 0 2px #f0b72f; }
+.grdc-listen-status { margin: 0; padding: 6px 12px; }
+.grdc-listen-status:empty { display: none; }
+.grdc-view-options .grdc-listen-online-note {
+  margin: 0 0 0 22px;
+  max-width: 260px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--fgColor-muted, var(--color-fg-muted, #59636e));
+}
+.grdc-view-options label.grdc-listen-option { cursor: default; }
+.grdc-view-options .grdc-listen-option select { margin-left: auto; max-width: 150px; }
+.grdc-view-options [hidden] { display: none; }
+/* The change being read aloud. */
+.grdc-listen-active {
+  outline: 2px solid var(--bgColor-accent-emphasis, var(--color-accent-emphasis, #0969da));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+/* The sentence being read aloud (CSS Custom Highlight API). */
+::highlight(grdc-listen-sentence) {
+  background-color: rgba(84, 174, 255, 0.35);
+}

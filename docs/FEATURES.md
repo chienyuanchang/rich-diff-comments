@@ -1,235 +1,410 @@
-# Features & Roadmap
+# Features & parity roadmap
 
-What works today, what's planned, and what we deliberately won't do.
+This is the authoritative product roadmap for both browser-extension targets:
+
+- **Markdown PR — Markdown PR Comments for GitHub**
+- **Markdown PR — Azure DevOps PR Comments**
+
+The goal is the same reviewer outcome on both services whenever the host platform makes that possible. Implementations do not need to be identical: GitHub rich diff and Azure DevOps Preview expose different DOM, navigation, identity, and API models.
+
+Target-specific mechanics and constraints live in the small [GitHub feature notes](./github/FEATURES.md) and [Azure DevOps feature notes](./ado/FEATURES.md). Those pages do not duplicate priorities or status. Release history belongs in [CHANGELOG.md](../CHANGELOG.md) and [CHANGELOG_ADO.md](../CHANGELOG_ADO.md).
+
+---
+
+## How to use this roadmap
+
+Every capability is defined once here from the user's perspective. Its two target cells expose parity gaps directly.
+
+| Mark | Meaning |
+|---|---|
+| ✅ | Available in the target |
+| △ | Partially available; follow-up remains |
+| 📋 | Planned |
+| ⏳ | Blocked on a platform capability or investigation |
+| ↔ | Equivalent outcome supplied differently or natively by the host |
+| — | Not applicable to that target |
+
+Versions are independent and always target-qualified as **GitHub vX.Y.Z** or **ADO vX.Y.Z**.
+
+Priority applies to the shared user outcome:
+
+- **P0** — correctness or usability gap with frequent user impact
+- **P1** — high value, planned next
+- **P2** — useful follow-up
+- **P3** — exploratory; build only with evidence of demand
+
+### Documentation rule
+
+- Update priority and target status **only here**.
+- Add a target-note entry only when host behavior changes scope, acceptance criteria, or implementation risk.
+- After shipping, condense the roadmap entry. Put user-visible release detail in the matching changelog, durable decisions in [GitHub approach](./github/APPROACH.md), and captured DOM/API findings in [GitHub developer notes](./github/DEV_NOTES.md) or [ADO developer notes](./ado/ADO_DEV_NOTES.md).
+
+---
+
+## 🎯 Current release plans
+
+The targets version and release independently. These lists summarize the intended scope of each next release; the detailed shared outcomes and per-target statuses remain defined once in the roadmap sections below.
+
+### GitHub v1.17.2
+
+- [x] **Keep comment lines accurate around underscores and inline code** — a paragraph mentioning identifiers such as `snake_case` no longer shifts its own and later comment targets. Patch release in preparation ([PR #31](https://github.com/chienyuanchang/rich-diff-comments/pull/31)); the shared matcher fix also reaches the next ADO release.
+
+### GitHub — future releases
+
+- [ ] **Switch the next Markdown file to rich diff in large pull requests** — replace passive one-file guidance with a sequential action that opens the next Markdown file in PR order and activates its rich diff without starting the unsupported PR-wide render sweep.
+- [ ] **Collapse or expand all inline conversations** — add a Threads-toolbar toggle across all currently rendered Markdown files while keeping comment badges and markers visible.
+
+### Azure DevOps v1.5.0
+
+- [x] **Remove full sidebar dismissal and its restore launcher** — the sidebar collapses to a compact bar instead of entering a fully hidden state.
+- [x] **Keep Outline preparation from expanding a collapsed sidebar** — the book action prepares Outline in the background; the `b` shortcut still expands and shows it.
+- [x] **Reply and resolve from an inline conversation** — matching GitHub v1.17.0, while keeping standalone **Resolve**.
+- [x] **Place the sidebar at the top of the page by default** — horizontally centred like GitHub; saved dragged positions are kept.
+- [x] **Show the review sidebar on both Azure DevOps URL forms** — `dev.azure.com/{org}` and `{org}.visualstudio.com`, without redirects or new permissions.
+- [x] **Remember a smaller expanded sidebar size** across collapse/expand and reload.
+- [x] **Keep comment lines accurate around underscores and inline code** — shared fix ([PR #31](https://github.com/chienyuanchang/rich-diff-comments/pull/31)).
+
+Release preparation in progress ([PR #33](https://github.com/chienyuanchang/rich-diff-comments/pull/33)).
+
+### Azure DevOps v1.6.0
+
+- [ ] **Collapse or expand all inline conversations** — add a Threads-toolbar toggle scoped to the current Markdown Preview while keeping comment badges and markers visible.
+- [ ] **Hide resolved conversations throughout Preview** — leading parity candidate for v1.6.0, not committed scope. Put **Show resolved comments** in **View options** and keep Threads, inline markers, and counts in sync.
+
+### Azure DevOps — parity candidates
+
+These candidates have no assigned release. Preview and origin differences may require different behavior from GitHub.
+
+- [ ] **Discover feature updates** — revisit after the top-position layout is stable. Show ADO's own release notes behind a **?** button with an unread dot, never open them automatically, and allow hiding the button in **View options**.
+- [ ] **Listen to changes** — revisit if reviewers ask for it. First validate cross-file Preview readiness, behavior for deleted or unavailable content, and online-voice privacy.
+- [ ] **Keep settings across account switches** — first verify whether an ADO account switch actually resets saved sidebar layout or preferences. Do not migrate storage without a reproduced problem.
+- [ ] **Keep sidebar list position while resizing** — verify the ADO experience against GitHub before deciding whether a fix is needed.
+- [ ] **Confirm frontmatter line mapping** — validate ADO Preview and comment placement before claiming GitHub parity.
 
 ---
 
 ## ✅ Shipped
 
-### Core: rendered-diff commenting
+### Rendered commenting
 
-- [x] **`+` button on every commentable block** in rich diff — paragraphs (incl. blockquoted), headings (H1–H6), list items (nested too), table rows, code blocks
-- [x] **Click `+` → write a comment → posts as a real PR review comment** on the correct source line
-- [x] **Multi-line range comments** — **drag** the `+` from one block down to any other block (matches GitHub's source-diff gesture). The full range is highlighted yellow while dragging. Release into a comment box with both start and end line inputs editable; submit creates a real multi-line PR review comment via `subjectType: "multiline"`. Existing multi-line threads display the source-line range in the badge (`💬 1 comment · lines 19–38`) and tint every block in the range with a persistent yellow left bar. **The badge is anchored at the START line of the range** — this deliberately differs from GitHub's source-diff (which anchors at the end line) because rich-diff has no visible line numbers; placing the badge at the top of the highlighted range makes it the entry point into the comment, not its terminator.
-- [x] **Editable line number** in the comment box — for code blocks (where `<pre>` can't be split per-line), a line-range hint `(code block, lines N–M)` lets the user pick the exact line
-- [x] **Comment posts inline immediately** — no refresh needed; the new `💬` badge appears under the block within a click
+| Capability | GitHub | Azure DevOps |
+|---|---|---|
+| Add a review comment from rendered paragraphs, headings, list items, table rows, and code blocks | ✅ GitHub v1.0.0 | ✅ ADO v1.2.0 |
+| Create single-line and multi-line comments with editable source-line targets | ✅ GitHub v1.0.0 | ✅ ADO v1.0.0 |
+| Track a specific line inside a fenced code block from the pointer position | ✅ | ✅ |
+| Automatically render a selected Markdown file without overriding a manual source choice | ✅ GitHub v1.15.0, opt-in | ↔ Preview stays open across file selections |
+| Keep the comment button aligned with the selected rendered line | ✅ | ✅ ADO v1.2.0 |
+| Show new comments inline immediately without a manual refresh | ✅ | ✅ |
+| Use the signed-in browser session without requiring a PAT | ✅ | ✅ |
 
-### Existing review threads on the rendered view
+### Threads and editor
 
-- [x] **`💬 N comments` badge** anchored at the rendered block matching each thread's source line
-- [x] **Full reply chain** rendered inside the badge with author, body, relative timestamp, and "View on GitHub" link
-- [x] **Resolved state** — badge shows `· ✓ resolved`, thread dimmed and collapsed by default
-- [x] **Outdated state** — badge shows `· outdated`
-- [x] **Unresolved threads auto-expand** on render
+| Capability | GitHub | Azure DevOps |
+|---|---|---|
+| Render existing conversations beside the corresponding rendered block | ✅ | ✅ |
+| Mark table rows and code lines that contain conversations and navigate among multiple threads at the same position | ✅ GitHub v1.11.0 | ✅ ADO v1.3.0 |
+| Reply, resolve/reopen, edit or delete owned comments, and copy a stable link to any visible comment | ✅ GitHub v1.11.0 | ✅ ADO v1.4.0 |
+| Copy the original Markdown body of any visible comment | ✅ GitHub v1.12.0 | ✅ ADO v1.4.0 |
+| Reply and resolve in one action from the inline reply editor, keeping standalone Resolve; a failed resolve can be retried without reposting | ✅ GitHub v1.17.0 | ✅ ADO v1.5.0 |
+| Show resolved state and collapse resolved threads by default | ✅ | ✅ |
+| Write with a Markdown toolbar, Write/Preview tabs, auto-grow, and Cmd/Ctrl+Enter | ✅ | ✅ |
+| Complete `@mention` names with keyboard and mouse selection and preserve host notifications | ✅ | ✅ ADO v1.2.0 |
+| Render deleted-comment placeholders safely | ✅ | ✅ |
+| Hide a thread after its last visible comment is deleted | N/A — deleted comments are omitted by the host response | ✅ ADO v1.3.0 |
+| Preserve reading position while thread actions update the page | ✅ GitHub v1.14.0 also avoids replaying visited heading links | ✅ |
 
-### Reply / resolve
+### Changes, Threads, and Outline
 
-- [x] **Reply** inline via verified `create_review_comment` + `inReplyTo` endpoint; new reply appears immediately, no refresh
-- [x] **Resolve / Unresolve** via verified `resolve_thread` / `unresolve_thread` endpoints; badge updates immediately. Resolve auto-collapses the thread body; Unresolve re-expands it (matches the initial-render rule that resolved threads load collapsed).
+| Capability | GitHub | Azure DevOps |
+|---|---|---|
+| Use a draggable, resizable, collapsible sidebar with persistent layout and selected tab | ✅ Resizing preserves tab scroll position | ✅ |
+| Remember the last expanded sidebar size, whether larger or smaller | ✅ | ✅ ADO v1.5.0 |
+| Default the sidebar to the top of the page, horizontally centred, with `Shift+T` to return there | ✅ GitHub v1.7.0 | ✅ ADO v1.5.0 |
+| Collapse to a compact bar instead of a fully hidden state that needs a separate launcher | ✅ | ✅ ADO v1.5.0 |
+| Browse PR-wide Changes, Threads, and Outline lists grouped in stable file order | ✅ | ✅ |
+| Navigate changed rendered blocks with cards, counters, clicks, and keyboard shortcuts | ✅ | ✅ |
+| Listen to changes with adjustable speed and voice; sync settings across open tabs and stop playback when online voices are disabled; online voices require opt-in and a privacy notice | ✅ GitHub v1.16.0 | 📋 |
+| Show one summary card for a newly added, deleted, or renamed Markdown file where applicable | ✅ | ✅ |
+| Navigate threads globally and filter to unresolved conversations | ✅ | ✅ |
+| Hide resolved conversations throughout the rendered document and Threads | ✅ GitHub v1.14.0 | △ Threads-list filter only; broader parity planned |
+| Hide removed prose while retaining updated content and access to conversations | ✅ GitHub v1.14.0 | ↔ Native Preview omits removals |
+| Independently choose removed-content and resolved-conversation visibility in View options | ✅ GitHub v1.14.0; active filters are indicated | — Preview omits removals; Threads has a separate unresolved filter |
+| Browse headings across changed Markdown files with per-section thread counts | ✅ | ✅ |
+| Keep the Outline focused when navigating to a heading in another file | ✅ | ✅ ADO v1.2.0 |
+| Reach distant navigation targets as page layout changes | ✅ GitHub v1.13.0 | ↔ Preview navigates one file at a time |
+| Fold individual sections or bulk-fold by H1/H2/H3 level and expand all | ✅ Bulk actions affect all rendered files | ✅ Bulk actions affect the current file |
+| Show file-scoped position with a PR-wide total and jump header icons to the current file first | ✅ | ✅ |
+| Follow native file navigation and keep sidebar selection synchronized | ✅ | ✅ |
+| Follow repeated rendered Table of Contents links even when the destination fragment is already active | ✅ GitHub v1.10.0 | ✅ No equivalent Preview issue observed |
+| Hide or stand down outside the host's changed-files review surface | ✅ | ✅ |
 
-(Submit a full review is intentionally **not** here — use GitHub's native "Review changes" button. See "Won't do" below.)
+### Activation and lifecycle
 
-### Comment / reply editor
+| Capability | GitHub | Azure DevOps |
+|---|---|---|
+| Provide an obvious action when rendered Markdown is not active | ✅ Render all Markdown files | ✅ Open Markdown Preview, ADO v1.1.0 |
+| Show progress, allow cancellation, and restore reading position during bulk rendering | ✅ GitHub v1.13.0 | — Preview opens one file at a time |
+| Explain when GitHub's large-PR mode prevents PR-wide rendering instead of showing a transient bulk action | ✅ GitHub v1.10.0 | — |
+| Offer bulk rendering from empty Changes or Threads states only while eligible Markdown files still need rich diff | ✅ GitHub v1.11.0 | — |
+| Move between changed Markdown files without rebuilding all PR-wide review data | ✅ | ✅ ADO v1.1.0 |
+| Reject stale navigation and review state when the pull-request identity changes | ✅ | ✅ ADO v1.1.0 |
+| Preserve sidebar layout and user preferences across navigation | ✅ | ✅ |
+| Show compact loading feedback when the sidebar starts collapsed | — | ✅ ADO v1.2.0 |
+| Prepare Outline from the book action without expanding a collapsed sidebar | ✅ GitHub v1.13.0 | ✅ ADO v1.5.0; the collapsed bar shows Loading… while Preview opens |
+| Run on every supported host URL form | ✅ | ✅ ADO v1.5.0 supports `dev.azure.com` and legacy `visualstudio.com` organizations |
+| Support light and dark themes | ✅ | ✅ |
+| Support Windows forced-colors/high-contrast mode | △ Browser fallback | ✅ |
 
-- [x] **GitHub-style chrome** — Write/Preview tabs, markdown toolbar (Heading / B / I / `<>` / Link / Quote / unordered list / numbered list / task list), action bar with Cancel + Comment buttons. CSS uses GitHub's `--color-*` variables so it follows light/dark theme.
-- [x] **Cmd+Enter / Ctrl+Enter submits**
-- [x] **Auto-grow textarea**, capped at 400px
-- [x] **Selection wrapping** by toolbar buttons (or insert + select placeholder when nothing is selected)
-- [x] **Preview tab uses GitHub's own renderer** (`POST /preview` with cookies + CSRF token) — full GFM: tables, task lists, emoji, @mentions, #issues. Falls back to a built-in inline renderer if the request fails.
-- [x] **`@mention` autocomplete** — type `@` to get a live dropdown of repo collaborators (same data source as GitHub's native form, fetched once and cached for the session, **pre-warmed during init** so the first `@` keystroke is instant). Up/Down to navigate, Tab/Enter to insert, Esc to dismiss.
-- [x] **Existing comment bodies render via `bodyHTML`** from GitHub's response — same renderer the source-diff view uses.
+### Mapping and correctness
 
-### Reading-progress aids
+| Capability | GitHub | Azure DevOps |
+|---|---|---|
+| Map rendered blocks to source lines with the shared forward-scan matcher | ✅ GitHub v1.14.0 supports newer file-page responses | ✅ |
+| Keep underscores in identifiers and inline code from shifting line mappings | ✅ GitHub v1.17.2 | 📋 Shared fix merged; ships in the next ADO release |
+| Keep comments on ordered and unordered list items anchored to the selected bullet | ✅ | ✅ ADO v1.2.0 |
+| Prevent diagrams, deleted content, and unmatched blocks from corrupting later line mappings | ✅ | ✅ where the content exists in Preview |
+| Map table rows and fenced-code ranges without altering host markup | ✅ | ✅ |
+| Handle YAML frontmatter without shifting the document's later line mappings | ✅ | △ Needs target-specific fixture validation |
+| Build changed-block navigation from the host's available source information | ✅ Native rich-diff markers | ✅ Head/base source comparison |
+| Highlight added and modified rendered blocks persistently | ↔ Native rich diff already supplies this context | ✅ ADO v1.2.0 |
+| Keep diagnostic logging and local inspection hooks available without telemetry | ✅ | ✅ |
 
-- [x] **Collapse / expand sections by heading** — hover any `<h1>`–`<h6>` to reveal a `▾` chevron; click to fold every block under that heading down to the next heading of the same or higher level. Click again to expand. State is per-heading, in-memory only (lost on page reload by design — sessions are short and persisting would need IndexedDB). The `+` comment button on collapsed headings keeps working. Use case: hide already-reviewed sections while scrolling between the remaining ones.
-
-### Quality of life
-
-- [x] **Cookie auth** — no PAT required; works for public **and** private repos via session cookies
-- [x] **PAT fallback** — opt-in via `localStorage['grdc_use_pat'] = '1'` for power users
-- [x] **SPA navigation handling** — `MutationObserver` re-initializes when GitHub lazy-loads files or you navigate to another PR
-- [x] **Diagnostic logging** — every action prefixes `[GRDC]` in console; clear "skipping source-diff" hint when user forgot to toggle rich-diff
-
-### Line mapping
-
-- [x] **Forward-scan text matching** against raw source (no source map needed)
-- [x] **Mermaid / PlantUML / DOT / Graphviz fence content blanked** so it doesn't poison `lastOffset`
-- [x] **Table-row arithmetic** — first row text-matched, remaining rows computed as `headerLine + rowIndex + 1` (accounts for `|---|` divider not present in DOM)
-- [x] **Code-block range hint** derived from `<code>.textContent.split('\n').length`
-- [x] **`<tr>` button anchoring** — button injected into `<td>` (not `<tr>` directly, which the HTML parser rejects); comment boxes / threads placed *after* `<table>`
-- [x] **Unmatched-block fallback** inherits previous line (no longer collapses to line 1)
-- [x] **Standalone paragraphs and blockquotes** get `+` buttons (the original P-skip filter was inverted and skipped them all)
-
-### Testing
-
-- [x] **74 unit tests** for pure helpers (line matching, response parsing, markersMap parsing, table arithmetic, markdown preview, HTML escaping, time formatting) using Node's built-in `node:test` — zero dependencies
-- [x] **Regression tests** for every bug in the changelog
-- [x] **Manual test checklist** in DEV_NOTES for DOM/network paths not covered by unit tests
+See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, and bulk-rendering behavior, including the remaining uncaptured authored-strikethrough case.
 
 ---
 
-## 🚧 Planned / nice-to-have
-
-> **Scope rule:** Anything GitHub's PR UI already provides **on the same rich-diff page** is intentionally out of scope. We only fill gaps that exist when the user is in rich-diff mode (commenting on rendered blocks, seeing existing threads at rendered positions). For things that *only* exist on other GitHub pages (Conversation tab, source-diff view) — edit/delete/react, reaction picker — see [Features](#features) below: those are in scope because the user has to leave rich-diff to do them today.
-
-**Priority key:** **P0** = next up (real bug, frequent user impact). **P1** = high value, planned. **P2** = useful, do when convenient. **P3** = exploratory / defer until something regresses.
+## 🚧 Backlog
 
 ### Correctness
 
-- [x] **~~P0~~ — `+` glyph not vertically centered in the blue circle** (fixed in 1.0.1) — see [DEV_NOTES.md → Resolved issues](./DEV_NOTES.md#comment-box--inline-rendering).
-- [x] **~~P0~~ — New comments on the same line rendered newest-first instead of oldest-first** (fixed in 1.0.1) — see [DEV_NOTES.md → Resolved issues](./DEV_NOTES.md#comment-box--inline-rendering).
-- [x] **~~P0~~ — SPA-navigation activation** (fixed in 1.0.1) — see [DEV_NOTES.md → Resolved issues](./DEV_NOTES.md#comment-box--inline-rendering).
-- [x] **~~P0~~ — Out-of-file line numbers from runaway fallback** (fixed in 1.0.1) — see [DEV_NOTES.md → Resolved issues](./DEV_NOTES.md#comment-box--inline-rendering).
-- [x] **~~P0~~ — Disappearing comments after re-init** (fixed in 1.0.1) — see [DEV_NOTES.md → Resolved issues](./DEV_NOTES.md#comment-box--inline-rendering).
-- [ ] **P1 — Improve text-match rate** — today's matcher hits only ~12% of blocks on the sample design doc (`14 / 117 text-hits`). The remaining 103 blocks fall through to the `lastLine + 1` nudge (now capped at the source line count). They still anchor to *approximate* line numbers, so a `+` on paragraph X may post on the line immediately after the matched block before it. Common miss sources: nested lists, blockquoted paragraphs, `<details>` summaries, code blocks. Improving this would also reduce 422s since fewer comments would target unchanged regions by accident.
-- [x] **~~P1~~ — Source-diff doesn't reflect just-posted comments without page refresh** (fixed in 1.0.2) — after a successful post/reply/resolve/unresolve/edit/delete from rich-diff, a `sourceDiffDirty` flag is set. A `capture`-phase document click delegate watches for the user clicking GitHub's rich/source diff toggle (heuristic match against `aria-label` / `title` / `data-*` / textContent). When dirty + toggle clicked, we `window.location.reload()` after a 50 ms delay so GitHub's own navigation runs first. Users staying in rich-diff are unaffected. See [DEV_NOTES.md → Resolved issues](./DEV_NOTES.md#comment-box--inline-rendering).
-- [x] **~~P2~~ — Stray underline styling on our comment box** (fixed in 1.0.2) — GitHub's prose-diff renderer wraps inserted blocks in `<ins>` (e.g. `<ins><p>…</p></ins>`). Our box was inserted via `element.after(box)`, which puts the node after the `<p>` but **still inside** the `<ins>`. CSS `text-decoration` painted by an ancestor propagates across all inline descendants regardless of the descendant's own `text-decoration` value — so every text run inside our injected UI (header, textarea placeholder, button labels, existing-thread body) inherited the underline. Fix: `siblingAnchor()` walks up from the anchor and, if it finds an `<ins>` / `<u>` ancestor inside the diff container, escapes to the topmost such ancestor; `.after()` then lands the box *outside* the underline-painting scope. Tag-only walk (no `getComputedStyle`) so render speed is unaffected. No CSS / Shadow-DOM rewrite needed. See [DEV_NOTES.md → Resolved issues](./DEV_NOTES.md#comment-box--inline-rendering).
-- [x] **~~P1~~ — Code-block fence range hint** (fixed in 1.0.1) — the `(code block, lines N–M)` hint in the comment box header now shows the **actual fence range** read from the raw markdown source (e.g. backticks at lines 195 and 240 → hint reads `lines 196–239`), regardless of where in the block the user clicked. See [DEV_NOTES.md → Resolved issues](./DEV_NOTES.md#comment-box--inline-rendering).
-- [x] **~~P1~~ — Per-bullet `+` button inside ordered/nested lists** (fixed in 1.0.1) — see [DEV_NOTES.md → Resolved issues](./DEV_NOTES.md#comment-box--inline-rendering).
-- [ ] **P1 — In-table anchoring for table-row threads** — comments on a table row are correctly attributed to the right source line, but the thread badge / comment box is currently rendered *after* the `<table>` element (because injecting block-level content into `<tr>`/`<td>` would break GitHub's table CSS and the HTML parser rejects sibling nodes inside `<tr>`). As a result, multiple comments on different rows all stack below the table. Possible approaches: (a) render an in-row indicator (e.g. a small badge in the last `<td>`) that scrolls/expands the corresponding below-table thread, (b) overlay an absolutely-positioned floating thread aligned to the row's bounding rect, (c) inject an extra full-width `<tr>` after the commented row containing a single-cell `colspan=N` host for the thread.
-- [x] **~~P2~~ — Click-Y to line-number inside code blocks** (fixed in 1.0.1) — hovering anywhere inside a `<pre>` slides the `+` button vertically to follow the cursor's row, and clicking opens the comment box anchored to the hovered line (instead of always the fence's first line). See [DEV_NOTES.md → Resolved issues](./DEV_NOTES.md#comment-box--inline-rendering).
+- [ ] **P1 — Preserve GitHub extension settings across account switches**
+  - **Outcome:** switching GitHub accounts does not reset the reviewer's saved extension preferences or What's new read state.
+  - **GitHub:** ✅ GitHub v1.17.1.
+  - **ADO:** 📋 Verify on a real account switch whether the saved sidebar layout or preferences reset. Do not migrate storage unless the problem is reproduced.
+  - **Acceptance:** keep GitHub settings in extension-owned storage, shared across accounts in the same browser profile. Load them before showing the sidebar and migrate surviving legacy values without replacing saved extension values. What's new and Listening controls update in open tabs. Clearing GitHub site data no longer resets saved settings; previously erased values cannot be recovered.
 
-  **Why the `+` is only at the top of a code block today:** a fenced code block renders as a single `<pre>` element. Our `+` anchors at the top of each commentable block (one button per DOM node). We deliberately don't inject per-line `+` buttons inside `<pre>` because (a) it would break GitHub's syntax-highlighting span structure, and (b) GitHub's review-comment API only anchors at line granularity — a per-line `+` doesn't unlock anything we couldn't already do via the editable line-number input. The escape hatch today is the `(code block, lines N–M)` hint and editable line input in the comment box header.
-- [ ] **P2 — Better matching for fenced prose code blocks** — currently goes through `stripMarkdown` which doesn't help raw code; match on the first non-empty line instead.
-- [ ] **P3 — Better handling of HTML blocks** (`<details>`, raw `<table>` in source) — currently inherits previous line on miss.
+- [ ] **P1 — Keep comment line mapping accurate after YAML frontmatter**
+  - **Outcome:** frontmatter does not shift comments on later Markdown content to the wrong source lines.
+  - **GitHub:** ✅ GitHub v1.5.1.
+  - **ADO:** △ Shared frontmatter masking is available, but the Preview rendering and comment placement need ADO-specific validation.
+  - **Validation:** capture ADO's actual frontmatter rendering and check source-line targets for headings, paragraphs, and ordinary tables after it, including posting a comment on a later block. Do not assume ADO renders frontmatter as GitHub does; change the mapper only if the target-specific case requires it.
 
-### Features
+- [ ] **P1 — Improve rendered-block text-match accuracy**
+  - **Outcome:** fewer comments rely on approximate fallback lines, especially in nested lists, blockquotes, fenced prose, and HTML-backed Markdown.
+  - **GitHub:** 📋 Planned.
+  - **ADO:** 📋 Planned through the shared matcher.
+  - Establish a fixture baseline before changing the algorithm; preserve monotonic forward matching and safe source bounds.
 
-Features below are in scope when they cover a workflow gap **on the rich-diff page itself**. Users currently have to click "View on GitHub" and leave the page to do most of these — that's the gap we'd fill.
+- [ ] **P1 — Keep ADO change highlights aligned after generated tables of contents**
+  - **Outcome:** changes below an ADO-generated table of contents remain highlighted on the content that actually changed.
+  - **GitHub:** — ADO's `[[_TOC_]]` syntax has no equivalent rendered surface here.
+  - **ADO:** ⏳ Not reproduced. A 2026-12-23 live ADO test with the released mapper highlighted only the edited paragraph below `[[_TOC_]]`; no release is assigned unless new evidence appears.
+  - **Acceptance:** cover a source file containing `[[_TOC_]]` and the corresponding rendered Preview contents; changed blocks below the generated contents list retain their correct highlights and source-line anchors, while files without a generated contents list remain unchanged.
 
-- [x] **~~P1~~ — Edit own comments inline** (shipped in 1.0.1) — `⋯` menu on each comment posted by the current user opens an inline editor; Save calls `PUT page_data/update_review_comment?body_version=<sha256>`. See [DEV_NOTES.md → Resolved issues](./DEV_NOTES.md#comment-box--inline-rendering).
-- [x] **~~P1~~ — Delete own comments inline** (shipped in 1.0.1) — `⋯` menu → Delete (with confirm), calls `DELETE page_data/review_comments/<dbId>`. If the deleted comment was the only one in a thread, the whole thread is removed. See [DEV_NOTES.md → Resolved issues](./DEV_NOTES.md#comment-box--inline-rendering).
-- [ ] **P1 — React to comments (👍, ❤️, 🎉, …)** — small reaction-row at the bottom of each rendered comment. GitHub's GraphQL reaction mutations or the matching `page_data` endpoint. Without this, users must leave the page to react.
-- [ ] **P1 — Hunk-aware `+` visibility** — hide the `+` button on blocks whose source line falls outside any diff hunk. Needs proper hunk parsing (from `comparison.fullDiff` or by re-fetching the unified diff and walking `@@ -a,b +c,d @@` headers). Prevents the 422 from being possible at all and gives users an immediate visual cue that those blocks aren't commentable. Note: an early attempt used `diffSummary.markersMap` keys as a stand-in for valid lines — don't repeat that, `markersMap` is markers-only (typically 3–4 keys for a long file), not hunk lines. See [DEV_NOTES.md → Snapping to valid hunks](./DEV_NOTES.md#snapping-to-valid-hunks-todo).
-- [ ] **P2 — Preserve scroll position after reply submit** — after submitting a reply in an expanded thread, the rich-diff view re-renders and jumps back to the top of the file, so the user has to scroll back down to see their own reply land. Capture `window.scrollY` (and ideally the thread's `getBoundingClientRect().top`) before the re-render, then restore scroll position once the new reply is inserted. Same issue likely applies to edit/delete/resolve flows — audit all post-mutation re-renders.
-- [ ] **P2 — Floating prev/next comment nav** — small floating button cluster (e.g. bottom-right) with `↑` / `↓` to jump to the previous / next thread in the file. Long design docs can have a dozen+ threads scattered across hundreds of lines and there's no way to find them without scrolling the whole file. Build from the same thread set we already render. Optionally show a count badge (`3 / 12`). Companion to the planned floating TOC.
-- [ ] **P2 — Make comment badges more visually distinct from rendered markdown** — the `💬 N comments` badge and resolved-thread chrome currently blend into the rendered prose (they sit inline with paragraphs and use muted GitHub tokens), so when scrolling quickly with the mouse wheel or scrollbar it's easy to miss them entirely. In source-diff view comments stand out because the surrounding code is visually distinct from prose; in rich-diff they don't. Options: (a) stronger left-border accent that extends into the page gutter, (b) a small fixed-position "minimap" / scroll-track indicator showing where threads live in the file, (c) a more saturated badge background, (d) subtle background tint on the entire commented block. Applies to both unresolved and resolved threads — resolved ones are even easier to miss today since they're dimmed.
-- [ ] **P2 — "Unresolved only" filter** — toolbar toggle that collapses all resolved threads in the file. Useful on long-running review docs with dozens of resolved threads.
-- [ ] **P2 — Floating table of contents** — sticky side panel listing every heading in every modified `.md` file in the PR, with click-to-jump scroll. Useful on long design docs where reviewers want to skip to a specific section. Build from the same `H1–H6` set we already enumerate for collapse toggles. Should respect the user's current scroll position (highlight active section) and auto-hide on short files. Optionally show per-section thread counts (`Architecture · 3 💬`).
-- [ ] **P2 — Collapse-all / expand-all by heading level with progressive disclosure** — toolbar buttons like "Collapse to H2" / "Expand all" that fold every heading at level N or deeper while keeping levels above N visible. e.g. on a doc with H1→H2→H3 nesting, "Collapse to H2" leaves all H1s and H2s expanded but folds every H3 section. Builds on the existing per-heading collapse — just iterate `fileLineMap` filtering by `headingLevel(el) >= N`. Companion to the floating TOC: collapse all sections, then expand only what you want.
-- [ ] **P2 — Persistent collapse state per file** — section collapse state currently resets on tab switch / hard refresh. Store `{prNumber, filePath, collapsedHeadingIds}` in `sessionStorage` and replay on render.
-- [ ] **P2 — Keyboard navigation between threads** — `j` / `k` to jump to next / previous thread in the file (respecting GitHub's existing keybindings — probably mount on a unique chord like `g j` / `g k`).
-- [ ] **P2 — Quick-reply textarea inline in the badge** — without expanding the full thread. One-line input + Reply button right on the `💬 N comments` badge. Saves a click on "+1" / "done" replies.
-- [ ] **P2 — Character-range (sub-line) comments via metadata convention** — let users select a word or phrase within a line and anchor a comment to that exact substring instead of the whole line.
+- [ ] **P2 — Comment on deleted lines**
+  - **GitHub:** 📋 Planned. The LEFT-side payload is known; work needs base-source mapping, side-aware anchors, and a distinct removed-line affordance.
+  - **ADO:** ⏳ Blocked on a safe representation because Preview omits removed prose entirely.
+  - Multi-line LEFT ranges, cross-side ranges, and mixed table-row deletion remain later follow-ups.
 
-  GitHub's review-comment API only supports line-level anchoring, so we can't post a true sub-line range. Workaround: encode the character range as **structured metadata inside the comment body** (e.g. a hidden HTML comment or a fenced YAML block at the start: `<!-- grdc-anchor: { "text": "user_agent", "occurrence": 1 } -->`). The line/file is still GitHub's native anchor; the metadata tells us which substring to visually highlight.
+- [ ] **P2 — Match fenced prose/code blocks by their first useful source line**
+  - **GitHub:** 📋 Planned.
+  - **ADO:** 📋 Planned through the shared matcher.
 
-  Render path: on render of an existing thread, parse the metadata, find the substring in the rendered block (`occurrence`-indexed to disambiguate duplicates), wrap it in a `<span class="grdc-anchor-highlight">`, and anchor the thread badge to that span instead of the block. Editing path: drag-select text → "Add comment on this selection" → we record the substring and occurrence into the comment body before posting.
+- [ ] **P3 — Improve raw HTML block mapping**
+  - **GitHub:** 📋 Exploratory for `<details>` and source HTML tables.
+  - **ADO:** 📋 Exploratory where Preview emits a corresponding rendered block.
 
-  Constraints:
-  - Comments edited from GitHub's native UI may strip or reformat the metadata. Tolerate missing metadata gracefully (fall back to line-level anchor).
-  - The metadata must survive GitHub's markdown sanitizer — HTML comments do, fenced code blocks do; arbitrary `<span>` tags probably don't.
-  - Other tooling (notifications, PR search) sees the literal metadata in the comment body. Keep it terse and clearly marked.
-- [ ] **P3 — Google-Docs-style threads sidebar** — a collapsible right-hand panel listing every thread in the file with author avatar, snippet of the first comment, status (open / resolved / outdated), and click-to-jump. Requested in [community/discussions/160981](https://github.com/orgs/community/discussions/160981) ("it would be nice to have them show in the sidebar to the right … similar to how Google Docs comments work"). Complements the planned floating TOC (heading-based) and prev/next nav (sequential) by giving a single overview of all conversations. Build from the same thread set we already render; updates live when threads are added / replied / resolved.
-- [ ] **P3 — Apply "Suggested change" blocks from rich-diff** — GitHub's `suggestion` code blocks render correctly inside our threads (via `bodyHTML`), but the **Apply suggestion** / **Add suggestion to batch** buttons are React-bound on GitHub's native UI and inert in our injected DOM. Implement a custom Apply button that posts the suggestion as a commit via the same endpoint GitHub's native UI uses (likely `POST page_data/apply_suggestion` or a GraphQL mutation — needs investigation). Without this, reviewers can read suggestions in rich-diff but must switch to source-diff to apply them, which breaks the workflow. Relevant to design-doc review use case described in [community/discussions/186730](https://github.com/orgs/community/discussions/186730).
-- [ ] **P3 — Live update when new comments post elsewhere** — poll or subscribe (the page already has GitHub's own websocket) for new comments on this PR while the user is viewing the file, and merge them into the rendered threads without a hard refresh.
-- [ ] **P3 — GitHub-style comment box UX** — see "Native-style comment box" spec below. (Real gap because we render our own comment box; GitHub's native one stays in source-diff view. Level 1 visual parity and Level 2 cheap functional bits have shipped; remaining items are explicitly deferred or out-of-scope.)
+- [ ] **P3 — Add hunk-aware comment eligibility only if rejection evidence requires it**
+  - **GitHub:** ↔ Real-PR testing has accepted comments on unchanged lines outside visible hunks; do not restrict buttons without a reproducible rejection.
+  - **ADO:** ↔ No current fixture or live evidence requires an additional hunk gate.
+  - Retain this as a monitoring decision so marker/thread maps are not mistaken for the set of valid review lines again.
 
-### Testing infrastructure
+### Review and collaboration
 
-- [ ] **jsdom + fetch mock tests** for DOM-injection helpers (`buttonAnchor`, `siblingAnchor`, mutation observer ignore list)
-- [ ] **Recorded fixture tests** for `fetchExistingComments` and `pageDataPost` response parsing — pin JSON fixtures from a real PR
-- [ ] **Playwright e2e** against a throwaway public PR (defer until something regresses)
+- [ ] **P2 — Hide resolved conversations throughout rendered review**
+  - **Outcome:** reviewers can focus on outstanding feedback without resolved conversation bodies, badges, or markers interrupting the document.
+  - **GitHub:** ✅ GitHub v1.14.0.
+  - **ADO:** △ The existing Unresolved only control filters the Threads list. Broader filtering through **View options** is the leading v1.6.0 parity candidate, not committed scope.
+  - **ADO acceptance:** expose the existing saved filter as a positive **Show resolved comments** checkbox in a header **View options** menu, aligned with GitHub's gear and hidden-content indicator; replace the existing Threads-only filter control. Apply the filter to Threads cards, inline conversation bodies and badges, table-row and code-line markers, range highlights, navigation counts, and Outline conversation counts. Shared markers include only unresolved conversations and disappear when none remain. Resolving a conversation while filtered hides it immediately; showing resolved comments restores their prior expansion state unless a resolution action changed it. Preserve drafts, resolution state, the selected tab, and the existing saved preference across Preview rebuilds and file switches.
+  - **Options scope:** support keyboard focus, Escape and outside-click dismissal. Offer **Restore defaults** for supported options without resetting sidebar layout or unrelated preferences. Do not copy GitHub's removed-content or auto-render switches: ADO Preview already omits removed prose and stays open across file selections.
 
-### Distribution
+- [ ] **P2 — Turn a conversation into tracked work if demand justifies it**
+  - **Outcome:** reviewers can carry a rendered-review conversation into the host's work-tracking system with its source link and useful context already attached.
+  - **GitHub:** 📋 Exploratory. GitHub provides a native **Reference in new issue** action, but there is no usage evidence that duplicating it in rendered review would benefit enough reviewers.
+  - **ADO:** ⏸ Exploratory and technically constrained. The native Issue/Epic/Task picker opens a private in-page contribution form rather than a reusable page route; formal PR/thread linking also lacks a captured supported relation payload.
+  - **Constraint:** do not schedule implementation without user-demand evidence. If justified later, open the host's normal creation form so the reviewer confirms the final work item; do not depend on private application state or create tracked work silently.
 
-- [ ] **Publish to Chrome Web Store** — submission pending review.
-- [ ] **Publish to Edge Add-ons** — submission pending review.
-- [x] **Icon + screenshots** for the store listing
-- [ ] **Permissions audit** — narrow `host_permissions` if possible
+- [ ] **P2 — Reactions on comments**
+  - **Outcome:** reviewers can acknowledge a comment without adding a reply.
+  - **GitHub:** 📋 Planned; native reactions exist, but the mutation endpoint needs validation.
+  - **ADO:** 📋 Planned; the native thread surface exposes a Like/thumbs-up action, but extension support needs endpoint investigation.
+
+- [ ] **P2 — Collapse or expand all inline conversations**
+  - **Outcome:** reviewers can return a comment-heavy rendered document to a compact reading view in one action, then reopen every conversation when needed.
+  - **GitHub:** 📋 Planned after v1.16.0; version not yet decided. Apply the action across all currently rendered Markdown files in the pull request.
+  - **ADO:** 📋 Targeted for ADO v1.6.0. Apply the action to the current Markdown Preview, matching ADO's one-file-at-a-time review surface.
+  - **Acceptance:** place a **Collapse all conversations** / **Expand all conversations** toggle in the Threads toolbar; collapse only conversation bodies while keeping badges, table-row markers, code-line markers, and the Threads list visible. Do not change resolution state, the unresolved filter, or saved sidebar preferences.
+
+- [ ] **P3 — Expose host-authorized moderation actions only when safely supported**
+  - **GitHub:** ↔ Native **Hide** remains delegated to GitHub because availability and reason selection depend on repository moderation permissions.
+  - **ADO:** — No corresponding action was present in the captured native toolbar.
+  - Do not infer moderation permission from ordinary comment ownership or substitute Delete for Hide.
+
+- [ ] **P2 — Quick reply from a sidebar thread card**
+  - **GitHub:** 📋 Planned.
+  - **ADO:** 📋 Planned.
+  - Keep the input compact and reuse the existing editor and submission paths.
+
+- [ ] **P2 — Character-range comments through portable metadata**
+  - **Outcome:** visually highlight a selected phrase while retaining the host's native line-level review anchor.
+  - **GitHub:** 📋 Exploratory.
+  - **ADO:** 📋 Exploratory.
+  - Metadata must survive host rendering/editing and degrade cleanly to the native line anchor when absent.
+
+- [ ] **P3 — Apply suggested-change blocks from the rendered review surface**
+  - **GitHub:** 📋 Exploratory; GitHub's native React-bound controls cannot be reused directly.
+  - **ADO:** ⏳ Investigate whether an equivalent review suggestion model exists.
+
+- [ ] **P3 — Live arrival of comments posted elsewhere**
+  - **GitHub:** 📋 Exploratory.
+  - **ADO:** 📋 Exploratory.
+  - The Threads pane is the preferred notification and merge surface.
+
+- [ ] **P3 — Print or save a reviewed Markdown file with its conversations**
+  - **Outcome:** reviewers can produce a clean printout or PDF of one rendered Markdown file, optionally with its review conversations, for meetings, stakeholders without repository access, or a record of design decisions.
+  - **GitHub:** 📋 Exploratory. Scope output to one file even though the page shows several rich diffs; respect the current **Show removed content** choice for a final-state or change-aware printout.
+  - **ADO:** 📋 Exploratory. Preview already shows one final-state file.
+  - **MVP:** a **Print** action for the current file that uses the browser's print dialog (including Save as PDF) and a print stylesheet that hides host chrome, the sidebar, and comment buttons and expands collapsed sections. Offer **Document only** or **Document + conversations**; conversations appear as numbered in-text markers with full threads as endnotes, honoring **Show resolved comments**. Require no new permissions.
+  - Do not schedule without user-demand evidence; plain host printing already covers the document-only case.
+
+- [ ] **P3 — Always-visible inline reply editor**
+  - **GitHub:** 📋 Exploratory.
+  - **ADO:** 📋 Exploratory.
+  - Evaluate the reduced click cost against the permanent vertical space added to every expanded thread.
+
+### Navigation and focus
+
+- [ ] **P2 — Listen to changes**
+  - **Outcome:** reviewers can optionally hear Markdown changes read aloud, follow the current sentence, and navigate changes and sentences while retaining control of the page.
+  - **GitHub:** ✅ GitHub v1.16.0.
+  - **ADO:** 📋 Deferred until there is reviewer demand; no release assigned. Its PR-wide Changes list and single-file Preview require ADO-specific navigation and speech mapping.
+  - **Shared acceptance:** Listening is off by default. Provide voice and speed choices, sentence navigation, and visible speech errors; prefer browser-reported on-device voices and require separate opt-in with a privacy notice for online voices. Sync Listening, voice, speed, and online-voice preferences across open tabs on the same origin and browser profile; disabling Listening or online voices stops playback in the other tabs. Manual scrolling pauses automatic following until explicit Listening navigation resumes it.
+  - **ADO validation before implementation:** define behavior for removed, deleted-file, renamed, and unavailable stops without inventing removed Preview content. Verify cross-file playback against ADO's asynchronous file selection and Preview remounts; never read stale content or include injected comment UI. Decide how automatic playback crosses files without pulling a reviewer away after manual scrolling.
+
+- [ ] **P2 — Make new features discoverable after an update**
+  - **Outcome:** reviewers discover notable new features after an automatic update and can revisit recent release details later.
+  - **GitHub:** ✅ GitHub v1.16.0 introduced announcements and history; ✅ GitHub v1.17.0 replaces automatic opening with an unread dot and adds **Show What's new**.
+  - **ADO:** 📋 Parity candidate after the top-position layout is stable; no release assigned. Use ADO's own changelog and independent feature-announcement version. Do not add an opt-out before What's new is available.
+  - **Acceptance:** show a red unread dot on the sidebar **?** button when a feature announcement is unread. Never open the panel automatically, including on first install. Clicking **?** opens the changelog and clears the indicator; **×** closes it. Show the complete changelog for up to the latest five releases, newest first, including bug-fix-only releases without triggering a new unread dot. Sync unread state across open tabs on the same origin and browser profile. Preserve the selected tab and drafts, and bundle the notes locally without external requests or new permissions.
+  - **Setting:** add a checked-by-default **Show What's new** checkbox under **View options**. Unchecking it hides the sidebar **?** button and its unread dot and closes the panel if open; the toolbar narrows to fit unless the reviewer has resized it wider. Save the choice across visits and sync it across open tabs in the same browser profile. Checking it again restores the button and any unread dot without opening the panel or marking an announcement as read.
+  - **Sidebar layout:** Opening **?** from a collapsed sidebar temporarily expands it. Closing with **×** or hiding the notes in View options restores the collapsed layout without changing the saved preference. If the sidebar was already expanded, it stays expanded.
+
+- [ ] **P2 — Keep sidebar list position while resizing**
+  - **Outcome:** resizing the sidebar does not unexpectedly move the reviewer's place in Changes, Threads, or Outline.
+  - **GitHub:** ✅ GitHub v1.10.0.
+  - **ADO:** △ Resizing and layout persistence exist; list-position preservation during resize has not been validated in an ADO fixture.
+  - **Validation:** check long, scrollable lists in all three panes while changing sidebar height and width. Preserve existing layout persistence and make an implementation change only if ADO does not already retain the reading position.
+
+- [ ] **P1 — Switch the next Markdown file to rich diff in virtualized large pull requests**
+  - **Outcome:** reviewers of a large pull request can continue to the next Markdown file in one action instead of manually finding the file and switching its view.
+  - **GitHub:** 📋 Planned after v1.16.0; version not yet decided. Available only when GitHub's virtualized large-PR mode prevents the PR-wide render sweep.
+  - **ADO:** — Preview already follows the selected file and does not have GitHub's per-file rich-diff mode.
+  - **Acceptance:** replace passive large-PR guidance with a **Switch next Markdown file to rich diff** action. Use the ordered route file inventory to choose the next Markdown file after the current file, navigate through GitHub's native file destination, wait boundedly for that file to mount, and activate only its rich-diff toggle. Keep the page interactive, show progress in the initiating sidebar control, preserve the sidebar's collapsed state and selected tab, and refresh Threads, Changes, Outline, and comment markers after rich content appears. A newer navigation cancels an older pending switch. Do not wrap from the last Markdown file to the first; show that no later Markdown files remain. If navigation, mounting, or activation fails, leave the action retryable and do not start a page-wide scroll sweep. Validate the native destination against a live virtualized pull request before shipping.
+
+- [ ] **P3 — Evaluate active-file prioritization during startup**
+  - **Outcome:** reviewers can begin commenting sooner without making Changes, Threads, or Outline feel noticeably slower or incomplete.
+  - **GitHub:** — Rich diff supplies the rendered review surface and source positions directly; the same ADO startup tradeoff does not apply.
+  - **ADO:** 📋 Deferred pending real timing evidence and UX evaluation.
+  - Compare current parallel loading with active-file-first scheduling using `ADORC_probe.startup()` on small and large pull requests. Do not change scheduling unless the improvement in comment readiness clearly outweighs delayed PR-wide sidebar readiness.
+
+- [ ] **P2 — Make bulk section-folding scope explicit and predictable**
+  - **Outcome:** reviewers can tell whether Fold H1/H2/H3 and Expand all affect the current file or every Markdown file before applying the action.
+  - **GitHub:** △ Shipped with PR-wide scope across all rendered Markdown files.
+  - **ADO:** △ Shipped with current-file scope because Preview renders one file at a time.
+  - Do not force identical mechanics without user evidence. First clarify the labels or expose an explicit scope choice; current-file scope is safer for focused review, while all-files scope is useful for PR-wide triage.
+
+- [ ] **P1 — Current-file focus for Changes and Threads**
+  - **Outcome:** reduce sidebar clutter while reviewing one file without corrupting global navigation state.
+  - **GitHub:** 📋 Planned; a rebuild-on-scroll implementation was attempted and reverted.
+  - **ADO:** 📋 Planned.
+  - Prefer collapsible file groups or a presentation-only filter. Do not rebuild card arrays on file-boundary scroll events or share click-navigation pin state with natural scrolling. See [GitHub feature notes](./github/FEATURES.md#current-file-focus).
+
+- [ ] **P2 — Extend Changes navigation beyond Markdown**
+  - **GitHub:** 📋 Planned; group visible source-diff lines into hunk-level cards rather than one card per line.
+  - **ADO:** 📋 Planned; use ADO source-diff destinations for files without Preview.
+  - Keep Outline Markdown-only and avoid eagerly expanding large collapsed diffs in the MVP.
+
+- [ ] **P2 — Persist section-collapse state per file for the browser session**
+  - **GitHub:** 📋 Planned.
+  - **ADO:** 📋 Planned.
+  - Scope state by service, repository, pull request, file, and stable heading key.
+
+### Onboarding
+
+- [ ] **P1 — First-activation walkthrough**
+  - **GitHub:** 📋 Planned around rich-diff activation, the block `+`, the sidebar, and render-all.
+  - **ADO:** 📋 Planned around Open Markdown Preview, the block `+`, and the sidebar.
+  - The tour must be dismissible, keyboard-accessible, and versioned so materially changed steps can be shown again deliberately.
+
+- [ ] **P2 — Prompt to refresh a pull-request tab that was already open during installation**
+  - **GitHub:** △ Documentation currently explains the required refresh.
+  - **ADO:** △ The same Chromium content-script limitation applies.
+  - Do not add broad tab/scripting permissions without evidence that the documentation is insufficient. A hidden toolbar badge is not an adequate prompt.
+
+### Engineering quality backlog
+
+These items protect both targets but are not user-visible features and do not belong in either changelog.
+
+- [ ] Add focused DOM-injection tests for button/thread anchors and mutation-observer exclusions.
+- [ ] Pin sanitized response fixtures for target endpoint normalization where mocked browser routes do not already cover the shape.
+- [ ] Consider live throwaway-PR automation only if fixture suites stop catching a recurring host integration failure; never require credentials for the default test run.
+
+---
+
+## Intentional platform differences
+
+Parity means the same useful outcome, not identical controls or internal behavior.
+
+| Area | GitHub | Azure DevOps |
+|---|---|---|
+| Rendered surface | Rich diff is selected per file. | Preview is PR-wide and sticky. |
+| Activation | Render every changed Markdown file as rich diff. | Open the selected or first changed Markdown file in Preview once. |
+| Comment preview | Prefer GitHub's server renderer; bundled fallback. | Use the bundled local renderer. |
+| Change discovery | Read native added/removed rich-diff markers. | Compare head and target Markdown because Preview has no markers. |
+| File navigation | Synchronize GitHub anchor destinations and add an active-row treatment. | Drive ADO's native virtual TreeEx selection and rely on its selected-row state. |
+| PR lifecycle | Reinitialize as GitHub replaces route and diff DOM. | Reload once on direct PR-to-PR SPA navigation to replace the complete runtime context. |
+| Roles and outdated state | GitHub provides author-association and outdated-thread fields. | ADO has a GUID identity model and different thread-tracking semantics; do not invent GitHub-style labels. |
+| Rendered thread scope | Markdown rich-diff files. | Markdown Preview files; non-Markdown threads have no rendered destination. |
 
 ---
 
 ## 🚫 Won't do (deliberate trade-offs)
 
-GitHub's PR UI already provides these on the same rich-diff page — duplicating them adds maintenance burden without value:
+The extensions fill gaps in rendered Markdown review. They do not replace native pull-request review surfaces.
 
-- ❌ **Submit a full review** (Approve / Request changes / Comment) — top-right green **"Review changes"** button on the Files-changed tab.
-- ❌ **Mark file as viewed** — per-file **"Viewed"** checkbox in the file header.
-- ❌ **Multi-file navigator** — left-side file tree + "Jump to file" dropdown.
-- ❌ **Drag-and-drop image upload in our comment box** — relies on an undocumented multipart upload endpoint + a custom React element. Use GitHub's native comment box (in source-diff view) when you need it. (Markdown preview and `@mentions` — originally on this list — were shipped using GitHub's own renderer / suggestions endpoints.)
+- ❌ **Submit, approve, request changes, vote, or complete a full review.** Use the host's native pull-request controls.
+- ❌ **Replace native viewed-state or whole-PR file navigation.** Use the host's file tree and viewed controls where available.
+- ❌ **Duplicate line commenting in source diff.** Both services already provide it.
+- ❌ **Replace the host's rendered-document surface.** The extensions augment GitHub rich diff and ADO Preview rather than becoming Markdown-rendering applications.
+- ❌ **Clone host comment-form DOM.** Interactive behavior is tied to private application state; the extensions use their own stable editor instead.
+- ❌ **Upload images through undocumented attachment endpoints.** Use the host's native editor when an upload is required.
+- ❌ **Split or rewrite syntax-highlighted `<pre>` markup into permanent per-line wrappers.** Use overlays or non-destructive marks for code-line affordances.
+- ❌ **Require a PAT or separate sign-in by default.** Existing signed-in browser sessions are the primary authentication path.
+- ❌ **Promise perfect block matching for every renderer edge case.** Editable line targets remain the safety net while shared matching improves.
+- ❌ **Build a VS Code extension for the same workflow.** The browser targets reuse the review pages, authentication, rendering, and native navigation that already exist.
 
-> Edit/delete/react were previously in this list under the rationale that the `…` menu is one click away via our "View on GitHub" link. Moved to [Features](#features) because that link leaves the rich-diff page, which is exactly the workflow break the extension exists to fix.
-
-Other design trade-offs:
-
-- ❌ **Render markdown ourselves.** GitHub already does this perfectly. Reusing their DOM is simpler and always up to date.
-- ❌ **Re-implement `+` on source-diff view.** GitHub already provides it. We only fill the gap in rich-diff.
-- ❌ **Per-line wrappers inside `<pre>` code blocks.** Would break GitHub's syntax highlighting. The editable line input is the escape hatch.
-- ❌ **Try to match every block with perfect accuracy.** The editable line input is the safety net — user fixes off-by-one in one click before posting.
-- ❌ **Use the public GitHub REST/GraphQL API by default.** Works but requires a PAT and breaks "just works for private repos". Kept as opt-in fallback.
-- ❌ **Build as a VS Code extension.** The browser extension is ~1000 lines and gets rendering / auth / navigation / non-md file diff for free from GitHub. A VS Code version would be 10× the code for marginal gain.
+Target-specific delegated behavior is documented in [GitHub feature notes](./github/FEATURES.md#github-specific-delegation) and [Azure DevOps feature notes](./ado/FEATURES.md#ado-specific-delegation).
 
 ---
 
-## Spec: Native-style comment box (shipped — retained for historical context)
+## Documentation ownership
 
-Three fidelity levels were considered. Level 1 + cheap parts of Level 2 are now shipped (see [Comment / reply editor](#comment--reply-editor) above). Level 3 was explicitly skipped — see "Why we don't clone GitHub's native form" below.
-
-### Level 1 — visual parity (shipped ✅)
-
-Restyle `.grdc-comment-box` to match GitHub's native review-comment box.
-
-- [x] Header bar with **Write** / **Preview** tabs
-- [x] Markdown toolbar row above the textarea
-- [x] Bottom action row: `Cancel` (left), primary action right-aligned
-- [x] GitHub native tokens: `--color-canvas-subtle`, `--color-border-default`, `--color-btn-primary-bg`, `--color-fg-default`
-- [x] 6px border-radius, GitHub system font stack, padding matching `.timeline-comment-form`
-- [x] Same restyle applied to the reply box
-
-### Level 2 — cheap functional bits (shipped ✅)
-
-| Feature | Status |
+| Question | Source of truth |
 |---|---|
-| **Cmd+Enter / Ctrl+Enter submits** | ✅ |
-| **Auto-grow textarea** (capped at 400 px) | ✅ |
-| **Toolbar buttons wrap selection** | ✅ |
-
-Nine toolbar buttons shipped: **Heading**, **B**, **I**, **`<>`** (inline code), **Link**, **Quote**, **unordered list**, **numbered list**, **task list**.
-
-### Level 2 — skip these (diminishing returns)
-
-- **Drag-and-drop image upload** — multipart upload to `github.com/upload/policies/assets`, undocumented.
-- **Slash commands** (`/cc`, `/saved-replies`) — each is a separate undocumented endpoint.
-- **`#issue` / `:emoji:` autocomplete** — each is a separate suggestions endpoint. Could be added with the same pattern as `@mentions` if there's demand.
-
-(Markdown preview tab and `@mention` autocomplete — originally listed here as "skip, defer" — were shipped using GitHub's own `POST /preview` and `GET /suggestions/...` endpoints. See [DEV_NOTES.md](./DEV_NOTES.md) for endpoint details.)
-
-### Level 3 — explicitly NOT doing: clone GitHub's native form
-
-**Tempting because** GitHub's native comment box already has everything we'd otherwise have to build: markdown toolbar, Write/Preview tabs, `@mention` autocomplete, drag-and-drop image upload, slash commands, saved replies. Why reinvent?
-
-**Why we don't:** cloning the DOM gives you a *dead shell*. The modern GitHub comment form is rendered with **Primer React** (you can see it in DevTools — the textarea has a class like `prc-Textarea-TextArea-<hash>`; `prc-` = Primer React Components). Each interactive bit dies on a clone:
-
-| Feature | Why it dies on a `cloneNode(true)` |
-|---|---|
-| Markdown toolbar (B / I / `<>` / list / link) | Buttons dispatch React synthetic events. The cloned button has no React fiber attached — clicks fire DOM events that go nowhere. |
-| Write / Preview tabs | Preview tab fetches markdown via an internal page_data render endpoint. The fetch is triggered by a React state change on the original mount — the clone has no state. |
-| `@mention` / `#issue` / emoji autocomplete | Built on a custom element (`<text-expander-element>` or similar) that reads its config from React props passed at mount time. Clone the DOM and the element is inert. |
-| Drag-and-drop image upload | Bound to a `<file-attachment-element>` whose `drop` handler is set up by React effects on mount. Clone has no handler. |
-| Slash commands (`/cc`, `/saved-replies`) | Same pattern — React-driven keyboard handlers. |
-| Submit | The native submit hits GitHub's internal store and triggers its own optimistic render, but its hidden inputs (`authenticity_token`, line/side/commit-oid) were populated when the *original* form was opened. The clone's tokens are stale → 422 on submit. |
-
-You can't even cleanly intercept the native submit — if you `preventDefault` you lose the form's internal state cleanup; if you let it through, GitHub posts to its store *and* your overlay tries to post too.
-
-**What you could actually get from a clone:** the visual styling. Which is exactly Level 1 — copying the CSS. So just copy the CSS.
-
-**Bottom line:** functional parity requires GitHub's React component runtime to be alive on your cloned element. That runtime is undocumented, minified, and changes build-to-build. Maintenance burden far outweighs the saved code. Visual parity (Level 1) gets you 90% of the perceived "feels native" with none of the risk.
-
-### Implementation order (history)
-
-1. CSS-only restyle of `.grdc-comment-box` and `.grdc-reply-box` to match `.timeline-comment-form`. ✅
-2. Cmd+Enter + auto-grow event handlers. ✅
-3. Toolbar buttons + selection wrap — one helper `wrapSelection(textarea, before, after)`, nine button click handlers (Heading / B / I / `<>` / Link / Quote / unordered list / numbered list / task list). ✅
-
-(There's no "Start a review" split — submit-review is intentionally delegated to GitHub's native "Review changes" button. See "Won't do" above.)
-
-Acceptance criteria (all met at ship time):
-
-- [x] Comment box visually matches GitHub's native form
-- [x] Cmd+Enter (Mac) and Ctrl+Enter (Win/Linux) both submit
-- [x] Textarea grows as you type, capped before it pushes the page around
-- [x] Each toolbar button wraps the current selection (or inserts at cursor if no selection) and restores focus
-- [x] Same restyle applied to reply box
-- [x] No regression in existing functionality — line input still editable, code-block range hint still shows, posting still renders inline immediately
-
+| What should both products do, and what is each target's status? | This roadmap |
+| How does GitHub differ? | [GitHub feature notes](./github/FEATURES.md) |
+| How does Azure DevOps differ? | [Azure DevOps feature notes](./ado/FEATURES.md) |
+| What changed for users in a release? | [GitHub changelog](../CHANGELOG.md) or [ADO changelog](../CHANGELOG_ADO.md) |
+| Why is the architecture shaped this way? | [GitHub approach](./github/APPROACH.md) and the [ADO design/validation record](./ado/ADO_ADAPTER_PLAN.md) |
+| What endpoint, DOM, or debugging detail was observed? | [GitHub developer notes](./github/DEV_NOTES.md) or [ADO developer notes](./ado/ADO_DEV_NOTES.md) |
+| How is a target packaged and published? | [Publishing & Distribution](./PUBLISHING.md) |

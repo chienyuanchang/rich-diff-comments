@@ -4,13 +4,73 @@ const assert = require('node:assert/strict');
 const {
   looksLikePath,
   findBlobInJson,
+  findBlobInScript,
   threadResponseToComments,
+  getGitHubCommentLink,
+  getAdoCommentLink,
   escapeHtml,
   formatTimeAgo,
   parseMarkersMap,
   buildAnchorKey,
   parseLineFromAnchor,
 } = require('../src/lib/responses.js');
+
+test('getGitHubCommentLink prefers GitHub-provided comment URL', () => {
+  assert.equal(
+    getGitHubCommentLink(
+      { htmlUrl: '  https://github.com/acme/widgets/pull/42#discussion_r123  ', dbId: 999 },
+      { owner: 'ignored', repo: 'ignored', pullNumber: 1 }
+    ),
+    'https://github.com/acme/widgets/pull/42#discussion_r123'
+  );
+});
+
+test('getGitHubCommentLink reconstructs a stable discussion link from comment and PR ids', () => {
+  assert.equal(
+    getGitHubCommentLink(
+      { dbId: 456789 },
+      { owner: 'acme', repo: 'widgets', pullNumber: 42 }
+    ),
+    'https://github.com/acme/widgets/pull/42#discussion_r456789'
+  );
+});
+
+test('getGitHubCommentLink returns empty when neither canonical nor fallback metadata is complete', () => {
+  assert.equal(getGitHubCommentLink({}, { owner: 'acme', repo: 'widgets', pullNumber: 42 }), '');
+  assert.equal(getGitHubCommentLink({ dbId: 123 }, { owner: 'acme', pullNumber: 42 }), '');
+  assert.equal(getGitHubCommentLink({ dbId: 123 }, { owner: 'acme', repo: 'widgets', pullNumber: 0 }), '');
+  assert.equal(getGitHubCommentLink(null, null), '');
+});
+
+test('getAdoCommentLink matches the native discussion URL and selected comment fragment', () => {
+  assert.equal(
+    getAdoCommentLink(
+      { id: 25 },
+      { id: 2, publishedDate: '2026-09-22T00:52:54.000Z' },
+      { org: 'acme', projectName: 'design docs', repoName: 'widgets', prId: 42 }
+    ),
+    'https://dev.azure.com/acme/design%20docs/_git/widgets/pullRequest/42?discussionId=25#1790038374'
+  );
+});
+
+test('getAdoCommentLink falls back to the thread destination when publication time is absent', () => {
+  assert.equal(
+    getAdoCommentLink(
+      { id: '25' },
+      { id: 2 },
+      { org: 'acme', projectName: 'project', repoName: 'widgets', prId: '42' }
+    ),
+    'https://dev.azure.com/acme/project/_git/widgets/pullRequest/42?discussionId=25'
+  );
+});
+
+test('getAdoCommentLink returns empty when required thread or PR metadata is incomplete', () => {
+  const context = { org: 'acme', projectName: 'project', repoName: 'widgets', prId: 42 };
+  assert.equal(getAdoCommentLink({}, {}, context), '');
+  assert.equal(getAdoCommentLink({ id: 25 }, {}, { org: 'acme', repoName: 'widgets', prId: 42 }), '');
+  assert.equal(getAdoCommentLink({ id: 25 }, {}, { ...context, prId: 0 }), '');
+  assert.equal(getAdoCommentLink(null, null, null), '');
+});
 
 test('looksLikePath accepts normal paths', () => {
   assert.equal(looksLikePath('src/foo.js'), true);
@@ -62,6 +122,55 @@ test('findBlobInJson respects depth limit (no infinite recursion)', () => {
   const cyclic = {};
   cyclic.self = cyclic;
   assert.equal(findBlobInJson(cyclic), null);
+});
+
+test('findBlobInScript reads the captured rawLines reference assignment', () => {
+  const script = 'const data = {blob: {rawLines: $R[395] = ["# Title", "", "Raw HTML variants: <del>authored</del>"], stylingDirectives: $R[396] = {format: "compact"}}};';
+  assert.equal(findBlobInScript(script), '# Title\n\nRaw HTML variants: <del>authored</del>');
+});
+
+test('findBlobInScript preserves escaped quotes, brackets, backslashes, entities, and newlines', () => {
+  const lines = ['a ] bracket', '"quoted"', 'C:\\path\\file.md', '&amp; &#39;', 'first\nsecond', 'last', ''];
+  assert.equal(findBlobInScript(`{rawLines: $R[12] = ${JSON.stringify(lines)}}`), lines.join('\n'));
+});
+
+test('findBlobInScript accepts whitespace and an empty array', () => {
+  assert.equal(findBlobInScript('{ rawLines : $R[0] = \n [ "one", "", "three" ] }'), 'one\n\nthree');
+  assert.equal(findBlobInScript('{rawLines: $R[1] = []}'), '');
+});
+
+test('findBlobInScript decodes captured JS hexadecimal escapes without altering authored escape text', () => {
+  const script = String.raw`{rawLines: $R[395] = ["\x3Cdel>authored\x3C/del>", "literal \\x3C", "\\\x3C", "\x00\x7f\xFF"]}`;
+  assert.equal(findBlobInScript(script), '<del>authored</del>\nliteral \\x3C\n\\<\n\u0000\u007f\u00ff');
+});
+
+test('findBlobInScript rejects missing fields and non-string inputs', () => {
+  for (const input of [null, undefined, {}, '', 'rawLines: ["not this format"]', 'other: $R[395] = ["no"]']) {
+    assert.equal(findBlobInScript(input), null);
+  }
+});
+
+test('findBlobInScript rejects truncated and malformed string arrays', () => {
+  for (const literal of ['["unterminated', '["one",', '["one",]', '["bad\\xG0escape"]']) {
+    assert.equal(findBlobInScript(`{rawLines: $R[395] = ${literal}`), null);
+  }
+});
+
+test('findBlobInScript rejects non-string entries', () => {
+  for (const literal of ['[1]', '[null]', '["one", false]', '[{"text":"one"}]', '[["nested"]]']) {
+    assert.equal(findBlobInScript(`{rawLines: $R[395] = ${literal}}`), null);
+  }
+});
+
+test('findBlobInScript never executes expressions or trailing page scripts', () => {
+  globalThis.__grdcScriptExecuted = false;
+  try {
+    assert.equal(findBlobInScript('{rawLines: $R[395] = [(globalThis.__grdcScriptExecuted = true)]}'), null);
+    assert.equal(findBlobInScript('{rawLines: $R[395] = ["safe"]}; globalThis.__grdcScriptExecuted = true;'), 'safe');
+    assert.equal(globalThis.__grdcScriptExecuted, false);
+  } finally {
+    delete globalThis.__grdcScriptExecuted;
+  }
 });
 
 test('threadResponseToComments — minimal happy path', () => {

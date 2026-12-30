@@ -194,6 +194,33 @@ test('opening What\'s new from the collapsed sidebar expands it only until the n
   expect(await savedCollapse()).toBe('1');
 });
 
+test('clicking the help button again closes What\'s new like the close button', async ({ page }) => {
+  await setup(page, { collapsed: true });
+  const sidebar = page.locator('.grdc-sidebar');
+  const panel = page.getByRole('region', { name: "What's new", includeHidden: true });
+  await page.getByRole('button', { name: "What's new — unread" }).click();
+  await expect(panel).toBeVisible();
+  await expect(sidebar).not.toHaveClass(/grdc-sidebar-collapsed/);
+
+  const help = page.getByRole('button', { name: "What's new", exact: true });
+  await expect(help).toHaveAttribute('aria-expanded', 'true');
+  await help.click();
+  await expect(panel).toBeHidden();
+  await expect(help).toHaveAttribute('aria-expanded', 'false');
+  await expect(sidebar).toHaveClass(/grdc-sidebar-collapsed/);
+  expect(await page.evaluate(() => localStorage.getItem('grdc_sidebar_collapsed'))).toBe('1');
+
+  // An already-expanded sidebar stays expanded after toggling the notes closed.
+  await page.locator('.grdc-sidebar-collapse').click();
+  await expect(sidebar).not.toHaveClass(/grdc-sidebar-collapsed/);
+  await help.click();
+  await expect(panel).toBeVisible();
+  await help.click();
+  await expect(panel).toBeHidden();
+  await expect(sidebar).not.toHaveClass(/grdc-sidebar-collapsed/);
+  await expect(page.getByRole('button', { name: "What's new — unread" })).toHaveCount(0);
+});
+
 test('a tab shortcut still expands the sidebar after opening What\'s new from collapsed', async ({ page }) => {
   await setup(page, { collapsed: true });
   const panel = await openReleaseNotes(page);

@@ -3699,7 +3699,7 @@
     const button = sidebar.querySelector('.grdc-sidebar-release-notes');
     button.addEventListener('click', () => {
       markReleaseNotesSeen(sidebar, notes.announcementVersion);
-      showReleaseNotes(sidebar, true);
+      showReleaseNotes(sidebar, !sidebar.classList.contains('grdc-release-notes-open'));
     });
     sidebar.querySelector('.grdc-release-notes-close').addEventListener('click', () => {
       markReleaseNotesSeen(sidebar, notes.announcementVersion);

@@ -1,4 +1,4 @@
-# Microsoft Edge Add-ons submission — v1.17.2
+# Microsoft Edge Add-ons submission — v1.18.0
 
 > Maintained for the GitHub extension release.
 > Paste each section into the Edge Partner Center dashboard.
@@ -6,7 +6,7 @@
 
 ## Submission notes (edit before submitting)
 
-This patch fixes comment line placement around underscores and inline code. Compared with the live v1.17.0, it also includes v1.17.1, which adds the `storage` permission so saved extension preferences survive GitHub account switches. Host access is unchanged. See Permission justification below.
+This release shows edited Markdown tables cell by cell in rich diff and keeps table-row comments under their row. Permissions and host access are unchanged since v1.17.1, which added the `storage` permission so saved extension preferences survive GitHub account switches. See Permission justification below.
 
 <!--
 Use this space for submission-specific context the reviewer should know
@@ -26,8 +26,8 @@ Leave this block commented out when there's nothing submission-specific to say.
 
 ## Package
 
-- **Expected zip:** `releases/1.17.2/rdc-1.17.2.zip` (relative to the repository root)
-- **Manifest version:** `1.17.2`
+- **Expected zip:** `releases/1.18.0/rdc-1.18.0.zip` (relative to the repository root)
+- **Manifest version:** `1.18.0`
 
 ## Store listing
 
@@ -51,15 +51,15 @@ Comment, reply, resolve, and collapse sections directly in GitHub PR rich-diff (
 ```
 🆕 What's new in recent releases
 
+v1.18.0 (2026-12-30)
+• Edited tables appear once, with changed cells showing the old value struck through beside the new one.
+• Comments on a table row appear right beneath that row.
+
 v1.17.2 (2026-12-21)
 • Comments land on the right line when text mentions names with underscores or inline code.
 
 v1.17.1 (2026-12-17)
 • Keep your sidebar layout, review preferences, and What's new read status when you switch GitHub accounts.
-
-v1.17.0 (2026-12-10)
-• Post a reply and resolve an inline conversation in one step.
-• What's new stays closed until you open it. Look for an unread dot, or hide the help button in View options.
 
 📌 Just installed? Hard-refresh (Ctrl+Shift+R / Cmd+Shift+R) any GitHub PR tab that was already open when you clicked Get — the extension only activates on tabs loaded AFTER install. New tabs work automatically.
 
@@ -74,6 +74,7 @@ What it does:
 • Hover any paragraph, heading, list item, table row, or code block in rich-diff and a blue "+" appears. Click it, type a comment, click Comment. The comment posts as a real PR review comment on the correct source line.
 • Drag the "+" from one block to another to leave a multi-line range comment.
 • Existing review threads render inline as "N comments" badges, anchored to the rendered block they belong to. Expand a thread to read, reply, resolve, or unresolve without leaving rich-diff. Choose Reply and resolve to do both at once.
+• Edited tables appear once, with added, removed, and edited rows highlighted; edited cells show the old value struck through beside the new one, and table-row conversations appear beneath their row.
 • Commented table rows and fenced-code lines keep persistent markers beside the affected content. Shared rows or lines show a count and cycle through their conversations by mouse or keyboard.
 • Copy a direct link or the original Markdown body from any visible review comment's header.
 • Comment box matches GitHub's UI: Markdown toolbar, Write / Preview tabs, @mention autocomplete, Cmd/Ctrl+Enter to submit.
@@ -224,6 +225,19 @@ https://github.com/chienyuanchang/rich-diff-comments/blob/main/PRIVACY.md
 
 ## What's new in this version
 
+### v1.18.0 — 2026-12-30
+
+#### Changed
+
+- **Edited tables show only what changed.** The table appears once, with only added, removed, or edited rows highlighted. Old cell values are struck through beside the new ones, and link destination changes are included.
+- **Comments on a table row stay with that row.** They appear beneath the row they refer to and stay open while the table updates.
+- **Click the help button again to close What's new**, just like the × button.
+
+#### Fixed
+
+- **Comments on frontmatter fields land on the right line**, even when a field name contains a space.
+- **Table header comments land on the header** instead of matching text earlier in the document.
+
 ### v1.17.2 — 2026-12-21
 
 #### Fixed
@@ -235,20 +249,5 @@ https://github.com/chienyuanchang/rich-diff-comments/blob/main/PRIVACY.md
 #### Fixed
 
 - **Settings no longer reset when you switch GitHub accounts.** Your sidebar layout, View options, Listening preferences, and What's new read status stay the same in the same browser profile. The update carries over settings that are still saved.
-
-### v1.17.0 — 2026-12-10
-
-#### Added
-
-- **Reply and resolve in one step.** Post a reply and close the conversation together from the inline reply box.
-- **Hide What's new.** Turn off Show What's new in View options to hide the help button and its red dot without marking the notes as read.
-
-#### Changed
-
-- **What's new no longer opens by itself.** An unread dot lets you know when there's a feature update to read.
-
-#### Fixed
-
-- **Closing What's new restores the compact sidebar** if it was collapsed before you opened the notes.
 
 <!-- End of submission copy. -->

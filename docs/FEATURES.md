@@ -45,9 +45,10 @@ Priority applies to the shared user outcome:
 
 The targets version and release independently. These lists summarize the intended scope of each next release; the detailed shared outcomes and per-target statuses remain defined once in the roadmap sections below.
 
-### GitHub v1.17.2
+### GitHub v1.18.0
 
-- [x] **Keep comment lines accurate around underscores and inline code** — a paragraph mentioning identifiers such as `snake_case` no longer shifts its own and later comment targets. Patch release in preparation ([PR #31](https://github.com/chienyuanchang/rich-diff-comments/pull/31)); the shared matcher fix also reaches the next ADO release.
+- [x] **Show edited tables cell by cell and keep row comments with their rows** — edited tables appear once with changed cells, added rows, and removed rows marked, and conversations sit under their row. Release preparation in progress.
+- [x] **Close What's new from the help button** — clicking **?** again closes the notes, like **×**.
 
 ### GitHub — future releases
 
@@ -223,7 +224,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
 
 - [ ] **P1 — Show edited GitHub tables cell by cell and keep row comments with their rows**
   - **Outcome:** reviewers can identify which table cells and rows changed, and keep each conversation next to the row it discusses.
-  - **GitHub:** 📋 PR #21 under validation.
+  - **GitHub:** ✅ GitHub v1.18.0 ([PR #21](https://github.com/chienyuanchang/rich-diff-comments/pull/21)).
   - **ADO:** ⏳ No equivalent issue confirmed; investigate Preview behavior before deciding on parity.
   - **Acceptance:** show old and new cell content for edits, including destination-only edits to text and image links. Strike through old cell content and removed rows, not their replacements. Mark only changed/added/removed rows even when link labels repeat, and keep comments under their corresponding rows. Preserve correct source-line targets for frontmatter and formatted table headers even when their text occurs earlier in the file; do not discard an open comment draft during table updates or read injected comment UI as removed content.
 
@@ -301,9 +302,9 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
   - **Outcome:** reviewers discover notable new features after an automatic update and can revisit recent release details later.
   - **GitHub:** ✅ GitHub v1.16.0 introduced announcements and history; ✅ GitHub v1.17.0 replaces automatic opening with an unread dot and adds **Show What's new**.
   - **ADO:** 📋 Parity candidate after the top-position layout is stable; no release assigned. Use ADO's own changelog and independent feature-announcement version. Do not add an opt-out before What's new is available.
-  - **Acceptance:** show a red unread dot on the sidebar **?** button when a feature announcement is unread. Never open the panel automatically, including on first install. Clicking **?** opens the changelog and clears the indicator; **×** closes it. Show the complete changelog for up to the latest five releases, newest first, including bug-fix-only releases without triggering a new unread dot. Sync unread state across open tabs on the same origin and browser profile. Preserve the selected tab and drafts, and bundle the notes locally without external requests or new permissions.
+  - **Acceptance:** show a red unread dot on the sidebar **?** button when a feature announcement is unread. Never open the panel automatically, including on first install. Clicking **?** opens the changelog and clears the indicator; clicking **?** again or **×** closes it (✅ GitHub v1.18.0 for the **?** toggle). Show the complete changelog for up to the latest five releases, newest first, including bug-fix-only releases without triggering a new unread dot. Sync unread state across open tabs on the same origin and browser profile. Preserve the selected tab and drafts, and bundle the notes locally without external requests or new permissions.
   - **Setting:** add a checked-by-default **Show What's new** checkbox under **View options**. Unchecking it hides the sidebar **?** button and its unread dot and closes the panel if open; the toolbar narrows to fit unless the reviewer has resized it wider. Save the choice across visits and sync it across open tabs in the same browser profile. Checking it again restores the button and any unread dot without opening the panel or marking an announcement as read.
-  - **Sidebar layout:** Opening **?** from a collapsed sidebar temporarily expands it. Closing with **×** or hiding the notes in View options restores the collapsed layout without changing the saved preference. If the sidebar was already expanded, it stays expanded.
+  - **Sidebar layout:** Opening **?** from a collapsed sidebar temporarily expands it. Closing with **?** or **×**, or hiding the notes in View options restores the collapsed layout without changing the saved preference. If the sidebar was already expanded, it stays expanded.
 
 - [ ] **P2 — Keep sidebar list position while resizing**
   - **Outcome:** resizing the sidebar does not unexpectedly move the reviewer's place in Changes, Threads, or Outline.

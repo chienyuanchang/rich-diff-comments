@@ -1,10 +1,10 @@
-# Firefox Add-ons submission: GitHub v1.17.2
+# Firefox Add-ons submission: GitHub v1.18.0
 
 Use the blocks below for the next version of the existing [GitHub add-on](https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/) in the [AMO Developer Hub](https://addons.mozilla.org/developers/).
 
 ## Package and compatibility
 
-- Upload `releases/firefox/1.17.2/rdc-firefox-1.17.2.zip`, not the Chrome/Edge ZIP.
+- Upload `releases/firefox/1.18.0/rdc-firefox-1.18.0.zip`, not the Chrome/Edge ZIP.
 - Select **Firefox** (desktop 140+) only. Leave **Firefox for Android** unchecked.
 - The package already contains the add-on ID `markdown-pr-github@chienyuanchang`. Keep it unchanged for updates. The listing URL below is separate from the ID.
 
@@ -77,7 +77,9 @@ Firefox displays a data transmission notice at installation. The extension decla
 Paste into **Submit a New Version → Describe Version → Release Notes**. These notes are public. Keep them in sync with the current version in [CHANGELOG.md](../../../../CHANGELOG.md); do not paste the Chrome and Edge three-version summary.
 
 ```text
-Comments now land on the right source line in paragraphs with inline code or names like snake_case, and in the paragraphs that follow.
+Edited tables now appear once in rich diff, with only added, removed, or edited rows highlighted. In edited cells, the old value is struck through beside the new one, and link destination changes are shown even when the link text stays the same. Comments on a table row appear right beneath that row.
+
+Comments on frontmatter fields now land on the right line even when a field name contains a space, and table header comments no longer jump to matching text earlier in the document.
 ```
 
 ## Notes to Reviewer
@@ -85,14 +87,14 @@ Comments now land on the right source line in paragraphs with inline code or nam
 Paste into **Submit a New Version → Describe Version → Notes to Reviewer**. Only you and AMO reviewers can see these notes.
 
 ```text
-This is a patch for Firefox desktop 140 and later. It fixes comment line placement around underscores and inline code. Extension permissions, host access, and data transmission declarations are unchanged from v1.17.1.
+This is a minor update for Firefox desktop 140 and later. It shows edited Markdown tables cell by cell and places table-row comments beneath their row. Extension permissions, host access, and data transmission declarations are unchanged from the listed v1.17.2.
 
 Read-only example: https://github.com/chienyuanchang/rich-diff-comments/pull/28/files
 1. Open Files changed and use the document button on CHANGELOG.md to switch to rich diff (rendered Markdown). If the page was open before installation, reload it.
 2. Hover a changed paragraph to reveal the inline + button. Open the comment box and try Write / Preview. You can also use the Changes and Outline sidebar tabs to navigate the diff.
 3. For write testing, sign in to GitHub and use a test pull request with a changed .md file. Post a comment on a changed paragraph, reopen the inline thread, and try Reply and resolve using an account allowed to resolve that thread. Reload and verify the reply and resolved state. There is no separate extension login.
 4. Open View options to enable Listening if an on-device voice is available. The separate Allow online voices option is off by default. When an online voice is used, the browser may send the spoken PR text to its provider.
-5. To verify the fix, open https://github.com/chienyuanchang/rich-diff-comments/pull/2/files and switch inline-code-anchor-test.md to rich diff. Open the comment box on each of the first two paragraphs. The prefilled source lines should be 3 and 5, respectively. No need to post a comment.
+5. To verify the change, open https://github.com/chienyuanchang/rich-diff-comments/pull/2/files and switch test_md_files/frontmatter-sample.md to rich diff. The Review settings table appears once: the cache_size row shows 256 struck through beside 512, Legacy mode is marked removed, Cache policy is marked added, and Review mode is unmarked. Open the comment box on the cache_size row; it appears directly beneath that row. No need to post a comment.
 
 The add-on sends review requests to GitHub using the browser's existing GitHub session. No extension backend, analytics, or telemetry is used. The Android compatibility warning does not apply to this desktop-only submission. The uploaded version still has dynamic innerHTML warnings, including paths that render GitHub's HTML for comment previews and review threads.
 
@@ -104,7 +106,7 @@ For full write testing, append the URL of a disposable test PR and a dedicated G
 
 ## Source code and build instructions
 
-For v1.17.2, select **Yes** and upload `releases/firefox/1.17.2/rdc-firefox-1.17.2-source.zip` in **Upload source code**. Its README includes the rebuild steps, and its npm lockfile pins `web-ext` 10.9.0 and its dependencies.
+For v1.18.0, select **Yes** and upload `releases/firefox/1.18.0/rdc-firefox-1.18.0-source.zip` in **Upload source code**. Its README includes the rebuild steps, and its npm lockfile pins `web-ext` 10.9.0 and its dependencies.
 
 Provide a matching source archive and include these rebuild steps in its README or in the private reviewer notes. [AMO's source submission policy](https://extensionworkshop.com/documentation/publish/source-code-submission/) also covers custom pre-processing: the build generates `changelogData.js` from `CHANGELOG.md` and writes the Firefox-specific manifest.
 
@@ -116,4 +118,4 @@ Provide a matching source archive and include these rebuild steps in its README 
    powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\package.ps1 -Target github -Firefox
    ```
 
-4. The script syncs source and privacy files, generates the bundled changelog, applies the Firefox data declaration, lints the package, and writes `releases\firefox\1.17.2\rdc-firefox-1.17.2.zip`. Compare the extracted files with the uploaded package; ZIP metadata such as timestamps can differ.
+4. The script syncs source and privacy files, generates the bundled changelog, applies the Firefox data declaration, lints the package, and writes `releases\firefox\1.18.0\rdc-firefox-1.18.0.zip`. Compare the extracted files with the uploaded package; ZIP metadata such as timestamps can differ.

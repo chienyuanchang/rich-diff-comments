@@ -45,9 +45,9 @@ Priority applies to the shared user outcome:
 
 The targets version and release independently. These lists summarize the intended scope of each next release; the detailed shared outcomes and per-target statuses remain defined once in the roadmap sections below.
 
-### GitHub v1.17.2
+### GitHub v1.18.0
 
-- [x] **Keep comment lines accurate around underscores and inline code** — a paragraph mentioning identifiers such as `snake_case` no longer shifts its own and later comment targets. Patch release in preparation ([PR #31](https://github.com/chienyuanchang/rich-diff-comments/pull/31)); the shared matcher fix also reaches the next ADO release.
+- [x] **Show edited tables cell by cell and keep row comments with their rows** — edited tables appear once with changed cells, added rows, and removed rows marked, and conversations sit under their row. Release preparation in progress.
 
 ### GitHub — future releases
 
@@ -223,7 +223,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
 
 - [ ] **P1 — Show edited GitHub tables cell by cell and keep row comments with their rows**
   - **Outcome:** reviewers can identify which table cells and rows changed, and keep each conversation next to the row it discusses.
-  - **GitHub:** 📋 PR #21 under validation.
+  - **GitHub:** ✅ GitHub v1.18.0 ([PR #21](https://github.com/chienyuanchang/rich-diff-comments/pull/21)).
   - **ADO:** ⏳ No equivalent issue confirmed; investigate Preview behavior before deciding on parity.
   - **Acceptance:** show old and new cell content for edits, including destination-only edits to text and image links. Strike through old cell content and removed rows, not their replacements. Mark only changed/added/removed rows even when link labels repeat, and keep comments under their corresponding rows. Preserve correct source-line targets for frontmatter and formatted table headers even when their text occurs earlier in the file; do not discard an open comment draft during table updates or read injected comment UI as removed content.
 

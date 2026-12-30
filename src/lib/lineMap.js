@@ -119,6 +119,24 @@
 
   // ── The matching loop ─────────────────────────────────────────────────
 
+  function findMarkdownTableHeader(index, sourceLines, text, lastLine, lastOffset, cleanRenderedText) {
+    if (typeof cleanRenderedText !== 'function') return null;
+    const needle = cleanRenderedText(text);
+    if (!needle) return null;
+
+    // Match a header only above a Markdown divider, not in preceding prose.
+    const dividerRe = /^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?$/;
+    for (let i = lastLine - 1; i + 1 < sourceLines.length; i++) {
+      const offset = index.lineOffsets[i];
+      if (offset <= lastOffset) continue;
+      const divider = sourceLines[i + 1].replace(/^\s*(?:>\s*)*/, '').trim();
+      if ((!divider.includes('|') && !sourceLines[i].includes('|')) || !dividerRe.test(divider)) continue;
+      const header = index.concat.slice(offset, index.lineOffsets[i + 1]).trim();
+      if (header === needle) return { line: i + 1, offset };
+    }
+    return null;
+  }
+
   /**
    * Build a per-file Map<Element, {path, line}> mapping each commentable
    * block in `richDiff` to its source line.
@@ -162,11 +180,16 @@
     const frontmatter = sourceLines && findFrontmatterRange
       ? findFrontmatterRange(sourceLines)
       : null;
-    const frontmatterTable = frontmatter ? richDiff.querySelector('table') : null;
+    // Never the old copy of an edited frontmatter that is still in <del>.
+    const frontmatterTable = frontmatter
+      ? Array.from(richDiff.querySelectorAll('table')).find((table) => !isInDeletedBlock(table)) || null
+      : null;
     const frontmatterRowToLine = new Map();
     if (frontmatterTable && frontmatter && frontmatter.keyLines.length > 0) {
-      const bodyRows = frontmatterTable.querySelectorAll(':scope > tbody > tr');
-      const allRows = frontmatterTable.querySelectorAll(':scope > thead > tr, :scope > tbody > tr');
+      const bodyRows = frontmatterTable.querySelectorAll(':scope > tbody > tr:not(.removed)');
+      const allRows = frontmatterTable.querySelectorAll(
+        ':scope > thead > tr:not(.removed), :scope > tbody > tr:not(.removed)'
+      );
       if (bodyRows.length === frontmatter.keyLines.length) {
         bodyRows.forEach((tr, idx) => {
           frontmatterRowToLine.set(tr, frontmatter.keyLines[idx]);
@@ -209,6 +232,8 @@
         if (nested) nested.remove();
       }
       if (clone.tagName === 'TR') {
+        // Only remove deletions created by table merging; authored strikethrough is source text.
+        clone.querySelectorAll('.grdc-table-cell-edited > del').forEach((element) => element.remove());
         const cells = clone.querySelectorAll('td, th');
         if (cells.length) return Array.from(cells).map((cell) => cell.textContent).join(' ');
       }
@@ -218,6 +243,7 @@
     blocks.forEach((block) => {
       if (isDiagramBlock(block)) return;
       if (isInDeletedBlock(block)) return;
+      if (block.classList.contains('grdc-thread-row')) return;
       // Frontmatter handling: top-level YAML rows get mapped to their
       // source line. Nested rows / inner blocks are skipped (and crucially
       // do NOT advance `lastOffset`) so their text can't poison the body
@@ -239,11 +265,14 @@
       // |---| divider that exists in source but not in DOM).
       if (block.tagName === 'TR' && sourceIndex) {
         const table = block.closest('table');
-        const allRows = table ? Array.from(table.querySelectorAll('tr')) : [block];
+        // Removed rows and our thread rows are not in the source.
+        const allRows = table ? Array.from(table.querySelectorAll('tr:not(.removed):not(.grdc-thread-row)')) : [block];
         const rowIndex = allRows.indexOf(block);
 
         if (rowIndex === 0 || !tableHeaderLine.has(table)) {
-          const result = findTextInSource(sourceIndex, rawText, lastOffset);
+          const result = (rowIndex === 0 &&
+            findMarkdownTableHeader(sourceIndex, sourceLines, rawText, lastLine, lastOffset, cleanRenderedText)) ||
+            findTextInSource(sourceIndex, rawText, lastOffset);
           if (result.offset > lastOffset) {
             line = result.line;
             lastOffset = result.offset;

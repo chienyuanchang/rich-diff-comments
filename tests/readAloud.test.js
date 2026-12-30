@@ -53,6 +53,19 @@ test('fileSpeech: a new file is read block by block, a deleted one is announced'
   assert.deepEqual(fileSpeech(root, 'REMOVED', 'a.md'), ['Deleted file a.md.']);
 });
 
+test('fileSpeech: a table comment row is not announced as a removed block', () => {
+  const doc = dom(
+    '<h1>New guide</h1>' +
+    '<ins><table><tbody>' +
+    '<tr class="added"><td>New row</td></tr>' +
+    '<tr class="grdc-thread-row"><td><div class="grdc-existing-thread">Review comment</div></td></tr>' +
+    '</tbody></table></ins>');
+  const root = doc.querySelector('.prose-diff');
+  assert.deepEqual(fileSpeech(root, 'ADDED', 'guide.md'), [
+    'New file guide.md.', 'New guide', 'New row',
+  ]);
+});
+
 test('sentenceRange: finds each spoken sentence in the visible text, skipping deleted words', () => {
   const doc = dom('<p id="b">First <del>gone</del><ins>one</ins>   here. Second <em>one</em>.<button class="grdc-comment-btn">+</button></p>');
   const block = doc.getElementById('b');

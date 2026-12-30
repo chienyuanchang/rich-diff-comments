@@ -225,7 +225,7 @@ See [GitHub feature notes](./github/FEATURES.md) for View options, navigation, a
   - **Outcome:** reviewers can identify which table cells and rows changed, and keep each conversation next to the row it discusses.
   - **GitHub:** 📋 PR #21 under validation.
   - **ADO:** ⏳ No equivalent issue confirmed; investigate Preview behavior before deciding on parity.
-  - **Acceptance:** show old and new cell content for edits, including destination-only edits to text and image links. Mark only changed/added/removed rows even when link labels repeat, and keep comments under their corresponding rows. Preserve correct source-line targets for frontmatter and formatted table headers even when their text occurs earlier in the file; do not discard an open comment draft during table updates or read injected comment UI as removed content.
+  - **Acceptance:** show old and new cell content for edits, including destination-only edits to text and image links. Strike through old cell content and removed rows, not their replacements. Mark only changed/added/removed rows even when link labels repeat, and keep comments under their corresponding rows. Preserve correct source-line targets for frontmatter and formatted table headers even when their text occurs earlier in the file; do not discard an open comment draft during table updates or read injected comment UI as removed content.
 
 - [ ] **P2 — Hide resolved conversations throughout rendered review**
   - **Outcome:** reviewers can focus on outstanding feedback without resolved conversation bodies, badges, or markers interrupting the document.

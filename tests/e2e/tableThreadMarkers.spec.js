@@ -122,13 +122,21 @@ test.describe('GitHub table-row thread markers', () => {
     });
     await injectExtension(page);
     await waitForInit(page);
+    // Simulate a later, more specific host rule overriding the generic <del> decoration.
+    await page.addStyleTag({
+      content: '.prose-diff .markdown-body table td > del { text-decoration: none !important; }',
+    });
 
     const body = page.locator('.markdown-body');
     await expect(body.locator('table')).toHaveCount(2); // frontmatter + the merged table
     const dataRow = body.locator('table').last().locator('tbody tr:not(.grdc-thread-row)');
     await expect(dataRow).toHaveCount(1);
-    await expect(dataRow.locator('td').nth(1).locator('del')).toHaveText('Old Author');
-    await expect(dataRow.locator('td').nth(1).locator('ins')).toHaveText('Test User');
+    const oldValue = dataRow.locator('td').nth(1).locator('del');
+    const newValue = dataRow.locator('td').nth(1).locator('ins');
+    await expect(oldValue).toHaveText('Old Author');
+    await expect(oldValue).toHaveCSS('text-decoration-line', 'line-through');
+    await expect(newValue).toHaveText('Test User');
+    await expect(newValue).toHaveCSS('text-decoration-line', 'none');
     await expect(body.locator('table').last().locator('thead del, thead ins')).toHaveCount(0);
     await expect(dataRow.locator('.grdc-comment-btn')).toHaveCount(1);
     await expect(table(page).locator('tr.grdc-thread-row .grdc-existing-thread')).toHaveCount(3);

@@ -90,6 +90,12 @@ th.grdc-hoverable:hover {
   text-decoration: none;
 }
 
+/* Keep generated cell deletions struck through even if host Markdown styles reset <del>. */
+.prose-diff .markdown-body td.grdc-table-cell-edited > del,
+.prose-diff .markdown-body th.grdc-table-cell-edited > del {
+  text-decoration-line: line-through !important;
+}
+
 /* Comment boxes and threads on a table row sit in one full-width row under it. */
 .markdown-body tr.grdc-thread-row > td {
   padding: 4px 8px;

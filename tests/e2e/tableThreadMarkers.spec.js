@@ -142,6 +142,40 @@ test.describe('GitHub table-row thread markers', () => {
     await expect(table(page).locator('tr.grdc-thread-row .grdc-existing-thread')).toHaveCount(3);
   });
 
+  test('a removed frontmatter row strikes through both its key and value', async ({ page }) => {
+    await setupFixture(page, 'yaml-frontmatter', {
+      rawSource: { [fixtures.yamlFrontmatter.path]: fixtures.yamlFrontmatter.source },
+      routeData: routeDataWithTableThreads(),
+    });
+    await gotoPRPage(page);
+    await page.evaluate(() => {
+      const body = document.querySelector('.prose-diff .markdown-body');
+      const oldTable = document.createElement('table');
+      oldTable.innerHTML = '<tbody>' +
+        '<tr><th>PRD Name</th><td>Question Bank</td></tr>' +
+        '<tr><th>status</th><td>draft</td></tr>' +
+        '<tr><th>area</th><td>testing</td></tr>' +
+        '</tbody>';
+      const newTable = document.createElement('table');
+      newTable.innerHTML = '<tbody>' +
+        '<tr><th>PRD Name</th><td>Question Bank</td></tr>' +
+        '<tr><th>area</th><td>testing</td></tr>' +
+        '</tbody>';
+      const del = document.createElement('del');
+      const ins = document.createElement('ins');
+      del.append(oldTable);
+      ins.append(newTable);
+      body.append(del, ins);
+    });
+    await injectExtension(page);
+    await waitForInit(page);
+
+    const removedRow = page.locator('.prose-diff tr.removed').filter({ hasText: 'status' });
+    await expect(removedRow).toHaveCount(1);
+    await expect(removedRow.locator(':scope > th')).toHaveCSS('text-decoration-line', 'line-through');
+    await expect(removedRow.locator(':scope > td')).toHaveCSS('text-decoration-line', 'line-through');
+  });
+
   test('merging a replaced table does not trigger a reinit that drops an open draft', async ({ page }) => {
     let initCount = 0;
     page.on('console', (message) => {

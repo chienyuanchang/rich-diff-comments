@@ -79,6 +79,7 @@ th.grdc-hoverable:hover {
    removed rows the way GitHub shows prose edits. */
 .prose-diff td > del,
 .prose-diff th > del,
+.prose-diff tr.removed > th,
 .prose-diff tr.removed > td {
   background: var(--bgColor-danger-muted, #ffebe9);
   text-decoration: line-through;

@@ -87,7 +87,7 @@ async function openThreads(page) {
 }
 
 async function setViewOption(page, name, checked) {
-  await page.getByRole('button', { name: 'View options', exact: true }).click();
+  await page.getByRole('button', { name: /^View options/ }).click();
   await page.getByRole('checkbox', { name, exact: true }).setChecked(checked);
   await page.keyboard.press('Escape');
 }
@@ -156,7 +156,7 @@ test('the collapsed funnel and persisted filter also apply to newly rendered fil
   await setupReview(page, { savedFilter: true, extraFile: true });
   await expect(thread(page, '201')).toBeHidden();
   await page.locator('.grdc-sidebar-collapse').click();
-  const funnel = page.getByRole('button', { name: 'View options', exact: true });
+  const funnel = page.getByRole('button', { name: /^View options/ });
   await expect(funnel).toHaveAttribute('data-filtered', 'true');
   await setViewOption(page, 'Show resolved comments', true);
   await expect(thread(page, '201')).toBeVisible();
@@ -230,7 +230,7 @@ test('Show resolved comments preserves drafts and remains independent of Show re
   await thread(page, '202').getByRole('button', { name: 'Reply', exact: true }).click();
   const draft = thread(page, '202').locator('textarea');
   await draft.fill('Unresolved draft stays intact.');
-  const viewOptions = page.getByRole('button', { name: 'View options', exact: true });
+  const viewOptions = page.getByRole('button', { name: /^View options/ });
   await expect(page.locator('#review-removed')).toBeVisible();
   await setViewOption(page, 'Show removed content', false);
   await expect(page.locator('#review-removed')).toBeHidden();
@@ -261,4 +261,95 @@ test('an all-resolved review keeps the filter reachable and restores every conve
   await setViewOption(page, 'Show resolved comments', true);
   await expect(page.locator('.grdc-existing-thread:visible')).toHaveCount(6);
   await expect(page.locator('.grdc-sidebar-list .grdc-sidebar-card')).toHaveCount(6);
+});
+
+async function routeReplyAndResolve(page, routeData, { replyStatus = 200, resolveStatus = 200 } = {}) {
+  const requests = [];
+  await page.route('https://github.com/test-owner/test-repo/pull/1/page_data/create_review_comment', async (route) => {
+    requests.push({ type: 'reply', text: route.request().postDataJSON().text });
+    if (replyStatus !== 200) return route.fulfill({ status: replyStatus, body: 'Reply failed' });
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+  });
+  await page.route('https://github.com/test-owner/test-repo/pull/1/page_data/*resolve_thread', async (route) => {
+    const id = route.request().postDataJSON().threadId;
+    const resolved = route.request().url().endsWith('/resolve_thread');
+    requests.push({ type: resolved ? 'resolve' : 'unresolve', id });
+    if (resolveStatus !== 200) return route.fulfill({ status: resolveStatus, body: 'Resolve failed' });
+    routeData.markers.threads[id].isResolved = resolved;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+  });
+  return requests;
+}
+
+test('Reply and resolve posts first, then resolves; Reply alone keeps the thread open', async ({ page }) => {
+  const routeData = await setupReview(page);
+  const requests = await routeReplyAndResolve(page, routeData);
+  await openThreads(page);
+  await thread(page, '206').getByRole('button', { name: 'Reply', exact: true }).click();
+  await thread(page, '206').locator('textarea').fill('Reply only.');
+  await thread(page, '206').locator('.grdc-reply-submit').click();
+  await expect(thread(page, '206')).toContainText('Reply only.');
+  await expect(thread(page, '206')).not.toHaveClass(/grdc-thread-resolved/);
+
+  await thread(page, '202').getByRole('button', { name: 'Reply', exact: true }).click();
+  const combined = thread(page, '202').getByRole('button', { name: 'Reply and resolve', exact: true });
+  await combined.click();
+  expect(requests).toEqual([{ type: 'reply', text: 'Reply only.' }]);
+  await thread(page, '202').locator('textarea').fill('Fixed, thanks.');
+  await combined.click();
+  await expect(thread(page, '202')).toHaveClass(/grdc-thread-resolved/);
+  await expect(thread(page, '202').locator('.grdc-thread-label')).toContainText('✓ resolved');
+  await expect(thread(page, '202').locator('.grdc-reply-box')).toHaveCount(0);
+  expect(requests).toEqual([
+    { type: 'reply', text: 'Reply only.' },
+    { type: 'reply', text: 'Fixed, thanks.' },
+    { type: 'resolve', id: '202' },
+  ]);
+
+  await thread(page, '201').locator('.grdc-thread-badge').click();
+  await thread(page, '201').getByRole('button', { name: 'Reply', exact: true }).click();
+  await expect(thread(page, '201').locator('.grdc-reply-box')).toBeVisible();
+  await expect(thread(page, '201').getByRole('button', { name: 'Reply and resolve' })).toBeHidden();
+  await expect(thread(page, '201').getByRole('button', { name: 'Unresolve', exact: true })).toBeVisible();
+});
+
+test('a failed reply keeps the draft and never resolves', async ({ page }) => {
+  const routeData = await setupReview(page);
+  const requests = await routeReplyAndResolve(page, routeData, { replyStatus: 500 });
+  await openThreads(page);
+  await thread(page, '202').getByRole('button', { name: 'Reply', exact: true }).click();
+  await thread(page, '202').locator('textarea').fill('Keep this draft.');
+  await thread(page, '202').getByRole('button', { name: 'Reply and resolve', exact: true }).click();
+  await expect(thread(page, '202').locator('.grdc-reply-box .grdc-error')).toContainText('HTTP 500');
+  await expect(thread(page, '202').locator('textarea')).toHaveValue('Keep this draft.');
+  await expect(thread(page, '202').getByRole('button', { name: 'Reply and resolve', exact: true })).toBeEnabled();
+  await expect(thread(page, '202')).not.toHaveClass(/grdc-thread-resolved/);
+  expect(requests.map((request) => request.type)).toEqual(['reply']);
+});
+
+test('a failed resolve after a posted reply reports both and allows a retry without reposting', async ({ page }) => {
+  const routeData = await setupReview(page);
+  const requests = await routeReplyAndResolve(page, routeData, { resolveStatus: 500 });
+  await openThreads(page);
+  await thread(page, '202').getByRole('button', { name: 'Reply', exact: true }).click();
+  await thread(page, '202').locator('textarea').fill('Posted once.');
+  await thread(page, '202').getByRole('button', { name: 'Reply and resolve', exact: true }).click();
+  const alert = thread(page, '202').getByRole('alert');
+  await expect(alert).toContainText('Reply posted, but the thread could not be resolved');
+  await expect(alert).toContainText('HTTP 500');
+  await expect(thread(page, '202')).toContainText('Posted once.');
+  await expect(thread(page, '202').locator('.grdc-reply-box')).toHaveCount(0);
+  await expect(thread(page, '202')).not.toHaveClass(/grdc-thread-resolved/);
+  await page.unroute('https://github.com/test-owner/test-repo/pull/1/page_data/*resolve_thread');
+  await page.route('https://github.com/test-owner/test-repo/pull/1/page_data/resolve_thread', async (route) => {
+    requests.push({ type: 'resolve', id: route.request().postDataJSON().threadId });
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+  });
+  await thread(page, '202').getByRole('button', { name: 'Resolve', exact: true }).click();
+  await expect(thread(page, '202')).toHaveClass(/grdc-thread-resolved/);
+  expect(requests).toEqual([
+    { type: 'reply', text: 'Posted once.' },
+    { type: 'resolve', id: '202' },
+    { type: 'resolve', id: '202' },
+  ]);
 });

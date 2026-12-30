@@ -399,6 +399,89 @@ test.describe('ADO rendered review surface', () => {
       .toBe('Reply created through the fixture API.');
     await expect(page.locator('.adrc-thread-badge[data-thread-id="101"]')).toContainText('2 comments');
     await expect(page.locator('.adrc-thread-panel[data-thread-id="101"] .adrc-thread-comment')).toHaveCount(2);
+    expect(matchingRequests(server, 'PATCH', '/threads/101')).toHaveLength(0);
+    await expect(page.locator('.adrc-thread-badge[data-thread-id="101"]')).toHaveAttribute('data-status', 'active');
+  });
+
+  test('posts before resolving and does not offer Reply and resolve on resolved threads', async ({ page }) => {
+    const { server } = await setupAdoExtensionPage(page);
+    const badge = page.locator('.adrc-thread-badge[data-thread-id="101"]');
+    const panel = page.locator('.adrc-thread-panel[data-thread-id="101"]');
+    await panel.getByRole('button', { name: 'Reply', exact: true }).click();
+    const editor = panel.locator('.adrc-reply-editor');
+    const replyAndResolve = editor.getByRole('button', { name: 'Reply and resolve' });
+    await editor.locator('textarea').fill('   ');
+    await replyAndResolve.click();
+    expect(matchingRequests(server, 'POST', '/threads/101/comments')).toHaveLength(0);
+    expect(matchingRequests(server, 'PATCH', '/threads/101')).toHaveLength(0);
+
+    await editor.locator('textarea').fill('Updated as requested.');
+    await replyAndResolve.click();
+    await expect(badge).toHaveAttribute('data-status', 'fixed');
+    await expect(panel).toHaveCount(0);
+    const writes = server.requests.filter(({ method, pathname }) =>
+      (method === 'POST' && pathname.endsWith('/threads/101/comments')) ||
+      (method === 'PATCH' && pathname.endsWith('/threads/101')));
+    expect(writes.map(({ method }) => method)).toEqual(['POST', 'PATCH']);
+    expect(writes[0].body.content).toBe('Updated as requested.');
+    expect(writes[1].body).toEqual({ status: 2 });
+
+    await badge.click();
+    await expect(panel.getByRole('button', { name: 'Unresolve' })).toBeVisible();
+    await panel.getByRole('button', { name: 'Reply', exact: true }).click();
+    await expect(editor.getByRole('button', { name: 'Reply', exact: true })).toBeVisible();
+    await expect(replyAndResolve).toHaveCount(0);
+  });
+
+  test('keeps the reply draft and does not resolve if posting fails', async ({ page }) => {
+    const { server } = await setupAdoExtensionPage(page);
+    await page.route(/\/threads\/101\/comments(?:\?|$)/, (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({ status: 403, body: 'Reply forbidden' })
+        : route.fallback());
+
+    const panel = page.locator('.adrc-thread-panel[data-thread-id="101"]');
+    await panel.getByRole('button', { name: 'Reply', exact: true }).click();
+    const editor = panel.locator('.adrc-reply-editor');
+    const textarea = editor.locator('textarea');
+    const replyAndResolve = editor.getByRole('button', { name: 'Reply and resolve' });
+    await textarea.fill('Keep this draft.');
+    await replyAndResolve.click();
+
+    await expect(editor.getByRole('alert')).toBeVisible();
+    await expect(textarea).toHaveValue('Keep this draft.');
+    await expect(replyAndResolve).toBeEnabled();
+    await expect(editor.getByRole('button', { name: 'Reply', exact: true })).toBeEnabled();
+    await expect(panel.getByRole('button', { name: 'Resolve', exact: true })).toBeEnabled();
+    expect(matchingRequests(server, 'PATCH', '/threads/101')).toHaveLength(0);
+    await expect(page.locator('.adrc-thread-badge[data-thread-id="101"]')).toHaveAttribute('data-status', 'active');
+  });
+
+  test('lets reviewers retry resolution without reposting a successful reply', async ({ page }) => {
+    const { server } = await setupAdoExtensionPage(page);
+    let rejectResolve = true;
+    await page.route(/\/threads\/101(?:\?|$)/, (route) =>
+      rejectResolve && route.request().method() === 'PATCH'
+        ? route.fulfill({ status: 403, body: 'Resolve forbidden' })
+        : route.fallback());
+
+    const badge = page.locator('.adrc-thread-badge[data-thread-id="101"]');
+    const panel = page.locator('.adrc-thread-panel[data-thread-id="101"]');
+    await panel.getByRole('button', { name: 'Reply', exact: true }).click();
+    const editor = panel.locator('.adrc-reply-editor');
+    await editor.locator('textarea').fill('Post this only once.');
+    await editor.getByRole('button', { name: 'Reply and resolve' }).click();
+
+    await expect(page.getByRole('alert').filter({ hasText: 'Reply posted, but the thread could not be resolved' }))
+      .toBeVisible();
+    await expect(editor).toHaveCount(0);
+    await expect(panel.getByText('Post this only once.')).toBeVisible();
+    await expect(badge).toHaveAttribute('data-status', 'active');
+
+    rejectResolve = false;
+    await panel.getByRole('button', { name: 'Resolve', exact: true }).click();
+    await expect(badge).toHaveAttribute('data-status', 'fixed');
+    expect(matchingRequests(server, 'POST', '/threads/101/comments')).toHaveLength(1);
   });
 
   test('resolves an active thread and collapses its inline panel', async ({ page }) => {

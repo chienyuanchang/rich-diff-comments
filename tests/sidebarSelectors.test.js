@@ -219,15 +219,15 @@ test('content.js: 1/2/3 keyboard shortcuts map to Changes / Threads / Outline', 
 });
 
 test('content.js: default sidebar tab is `changes` when no preference saved', () => {
-  // The default-tab fallback lives where the localStorage read is done:
-  //   const savedTab = localStorage.getItem(SIDEBAR_TAB_KEY) || 'changes';
+  // The default-tab fallback lives where the saved setting is read:
+  //   const savedTab = settings.getItem(SIDEBAR_TAB_KEY) || 'changes';
   // We scan for that pattern. If it changes shape, the test fails loudly.
-  const defaultRe = /localStorage\.getItem\(\s*SIDEBAR_TAB_KEY\s*\)\s*\|\|\s*['"](\w+)['"]/;
+  const defaultRe = /settings\.getItem\(\s*SIDEBAR_TAB_KEY\s*\)\s*\|\|\s*['"](\w+)['"]/;
   const m = content.match(defaultRe);
   assert.ok(
     m,
     `Could not find the default-tab fallback in content.js. ` +
-    `Expected \`localStorage.getItem(SIDEBAR_TAB_KEY) || '…'\`.`
+    `Expected \`settings.getItem(SIDEBAR_TAB_KEY) || '…'\`.`
   );
   assert.equal(
     m[1],

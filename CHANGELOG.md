@@ -10,6 +10,61 @@ All notable changes to Markdown PR Comments for GitHub (formerly *Rich Diff Comm
 - **Comments on a table row appear under that row.** They used to collect below the whole table, which made it hard to tell which row each comment was about.
 - **Comments on frontmatter fields land on the right line.** When a field name at the top of the file contained a space (such as `PRD Name:`), every comment on the frontmatter table went to the same line instead of the field you chose.
 
+## [1.17.2] — 2026-12-21
+
+### Fixed
+
+- **Comments land on the right line when text mentions names with underscores.** Paragraphs that include inline code or words like `snake_case` no longer send new comments to a later line, and the paragraphs after them stay correctly placed too.
+
+## [1.17.1] — 2026-12-17
+
+### Fixed
+
+- **Settings no longer reset when you switch GitHub accounts.** Your sidebar layout, View options, Listening preferences, and What's new read status stay the same across GitHub accounts in the same browser profile. The update carries over any settings that are still saved, but can't recover settings that were already lost.
+
+## [1.17.0] — 2026-12-10
+
+### Added
+
+- **Reply and resolve in one step.** When replying to an open conversation, choose **Reply and resolve** to post your reply and close the conversation together. **Reply** still posts without resolving, and **Resolve** still works without a reply. If your reply posts but resolving fails, you're told so and can resolve again without posting twice.
+- **Hide What's new.** Turn off **Show What's new** in View options to hide the sidebar's help button and its unread dot; the toolbar narrows to fit. Turning it back on restores them without marking anything as read.
+
+### Changed
+
+- **What's new no longer opens by itself.** After a feature update, a red dot appears on the sidebar's help button instead. Click it whenever you're ready to read the notes.
+
+### Fixed
+
+- **Closing What's new restores the compact sidebar.** If the sidebar was collapsed when you opened the notes, it collapses again when you close them.
+
+## [1.16.0] — 2026-11-26
+
+### Added
+
+- **Listen to the changes (optional).** Turn on Enable Listening in View options to add a play button to Changes. It reads changes aloud in order and highlights the current sentence. Use the Changes arrows or cards to skip changes, and `←` / `→` to move between sentences. You can browse elsewhere while listening without being pulled back; selecting a change or using the sentence arrows returns to it. If speech fails, Listening stops and shows a message instead of silently skipping text. Listening follows Show removed content for edits, announces removed blocks, and reads new files in full.
+- **Choose online voices (optional).** Listening offers your browser's on-device voices by default. Turn on Allow online voices in View options to include voices provided over the network. When you use an online voice, the PR text being read may be sent to its provider. Available voices vary by browser and device; if no on-device voice is available, allowing online voices can enable playback.
+- **See what's new.** Feature updates appear in the sidebar with an unread indicator. Open the changelog to clear the indicator, close it with ×, and use the help button to browse the complete notes for the latest five releases whenever you want.
+
+### Changed
+
+- **The sidebar makes room for the help button and Listening controls.** Listening controls appear only when Listening is enabled.
+- **Listening settings stay in sync across open pull request tabs.** Changing the voice, speed, or Listening options updates the other tabs; turning off online voices or Listening also stops playback there.
+
+### Fixed
+
+- **Navigating no longer hides the target under GitHub's sticky headers.** Moving to a change, thread, or Outline heading used to stop it a line too high, under the sticky file name bar; it now lands just below the toolbar and file header.
+- **The sidebar keeps its controls visible and remembers its height.** The toolbar stays balanced with or without Listening, even when counts are large.
+
+## [1.15.0] — 2026-11-24
+
+### Added
+
+- **Open selected Markdown files in rich diff automatically.** Turn on Render Markdown when selected in View options to open a file from the file tree or Jump to file in rich diff, including on the first selection. If you manually switch a file to source diff, later selections keep it in source while you stay on the same pull request's Files changed page. Your source choice resets when you leave Files changed, reload, or switch pull requests.
+
+### Changed
+
+- **Find review settings together.** View options now groups visibility and behavior settings under a gear, shows when content is hidden, and lets you restore the default settings.
+
 ## [1.14.0] — 2026-11-03
 
 ### Added

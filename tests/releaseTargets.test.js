@@ -18,6 +18,21 @@ const promoScript = read('design', 'promo-tiles', 'generate.ps1');
 const githubManifest = JSON.parse(read('extensions', 'github', 'manifest.json'));
 const adoManifest = JSON.parse(read('extensions', 'ado', 'manifest.json'));
 
+test('GitHub changelog and announcement state are bundled before the content script', () => {
+  const scripts = githubManifest.content_scripts[0].js;
+  assert.ok(scripts.indexOf('src/lib/changelog.js') >= 0);
+  assert.ok(scripts.indexOf('changelogData.js') >= 0);
+  assert.ok(scripts.indexOf('releaseNotes.js') >= 0);
+  assert.ok(scripts.indexOf('src/lib/changelog.js') < scripts.indexOf('content.js'));
+  assert.ok(scripts.indexOf('changelogData.js') < scripts.indexOf('content.js'));
+  assert.ok(scripts.indexOf('releaseNotes.js') < scripts.indexOf('content.js'));
+  assert.match(syncScript, /\[System\.IO\.File\]::ReadAllText\(\$changelogPath, \[System\.Text\.Encoding\]::UTF8\)/);
+  assert.match(syncScript, /ConvertTo-Json -InputObject \$changelog -Compress/);
+  assert.match(syncScript, /WriteAllText\(\(Join-Path \$targetDir 'changelogData\.js'\), \$script, \$utf8NoBom\)/);
+  assert.match(packageScript, /foreach \(\$releaseFile in @\("releaseNotes\.js", "changelogData\.js"\)\)/);
+  assert.match(packageScript, /\$include \+= \$releaseFile/);
+});
+
 test('release scripts require an explicit supported target contract', () => {
   for (const [name, script] of [
     ['package.ps1', packageScript],
@@ -86,12 +101,21 @@ test('release scripts preserve non-ASCII manifest names in Windows PowerShell', 
 
 test('GitHub and ADO manifests remain separately scoped', () => {
   assert.deepEqual(githubManifest.host_permissions, ['https://github.com/*']);
+  assert.equal(adoManifest.browser_specific_settings.gecko.id, 'markdown-pr-ado@chienyuanchang');
+  assert.equal(adoManifest.browser_specific_settings.gecko.strict_min_version, '140.0');
+  assert.deepEqual(adoManifest.browser_specific_settings.gecko.data_collection_permissions.required, [
+    'websiteContent',
+    'browsingActivity',
+    'personalCommunications',
+    'personallyIdentifyingInfo'
+  ]);
+  assert.ok(packageScript.includes('ADO Firefox metadata and data collection permissions must be declared in extensions/ado/manifest.json.'));
   assert.deepEqual(adoManifest.host_permissions, [
     'https://dev.azure.com/*',
     'https://*.visualstudio.com/*'
   ]);
-  assert.equal(githubManifest.version, '1.14.0');
-  assert.equal(adoManifest.version, '1.4.0');
+  assert.equal(githubManifest.version, '1.17.2');
+  assert.equal(adoManifest.version, '1.5.0');
   assert.match(adoManifest.name, /Azure DevOps/);
   assert.doesNotMatch(githubManifest.name, /Azure DevOps/);
 
@@ -126,7 +150,7 @@ test('GitHub and ADO manifests remain separately scoped', () => {
 test('ADO store forms disclose the correct public privacy policy and current package', () => {
   for (const templateName of ['CHROME_SUBMISSION_ADO.md', 'EDGE_SUBMISSION_ADO.md']) {
     const template = read('.github', 'skills', 'rdc-publish-check', 'templates', templateName);
-    assert.match(template, /rdc-ado-1\.4\.0\.zip/);
+    assert.match(template, /rdc-ado-1\.5\.0\.zip/);
     assert.match(template, /PRIVACY_ADO\.md/);
     assert.match(template, /https:\/\/dev\.azure\.com\/\*/);
     assert.match(template, /https:\/\/\*\.visualstudio\.com\/\*/);

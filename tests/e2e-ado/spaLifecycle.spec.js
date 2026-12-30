@@ -7,6 +7,7 @@ const {
   userThreadCount,
   SOURCE_COMMIT,
   FAKE_PR_FILES_URL,
+  LEGACY_PR_URL,
   SECOND_PR_ID,
   SECOND_FAKE_PR_PATH,
   injectAdoExtension,
@@ -14,6 +15,18 @@ const {
 const fixtures = require('./fixtures/sources');
 
 test.describe('ADO SPA lifecycle and cross-file navigation', () => {
+  test('loads the Files sidebar, changes, threads, and Preview on the legacy organization origin', async ({ page }) => {
+    const { server } = await setupAdoExtensionPage(page, { initialUrl: LEGACY_PR_URL });
+    await expect(page.locator('.adrc-sidebar')).toBeVisible();
+    await expect(page.locator('.adrc-sidebar [data-count="changes"]')).not.toHaveText('0');
+    await expect(page.locator('.adrc-thread-badge').first()).toBeVisible();
+    expect(new URL(page.url()).origin).toBe(new URL(LEGACY_PR_URL).origin);
+    const paths = server.requests.map((request) => request.pathname);
+    expect(paths).toContain('/_apis/git/repositories/repo-guid/pullRequests/42/threads');
+    expect(paths).toContain('/project-guid/_apis/git/repositories/repo-guid/pullRequests/42/iterations/2/changes');
+    expect(paths).toContain('/project-guid/_apis/git/repositories/repo-guid/items');
+  });
+
   test('reloads with clean PR-scoped state after an SPA switch to another pull request', async ({ page }) => {
     const { server } = await setupAdoExtensionPage(page);
     await page.keyboard.press('2');
@@ -197,7 +210,6 @@ test.describe('ADO SPA lifecycle and cross-file navigation', () => {
       history.pushState({}, '', url.href);
     });
     await expect(page.locator('.adrc-sidebar')).toBeHidden({ timeout: 1500 });
-    await expect(page.locator('.adrc-sidebar-launcher')).toBeHidden();
   });
 
   test('Preview action switches the selected Markdown file from Inline to Preview', async ({ page }) => {
@@ -231,6 +243,54 @@ test.describe('ADO SPA lifecycle and cross-file navigation', () => {
     await waitForAdoReady(page, fixtures.DESIGN_PATH, userThreadCount(server.threads));
     await expect(page.locator('.adrc-sidebar-setup')).toBeHidden();
     expect((await page.evaluate(() => window.ADORC_probe.viewMode())).currentMode).toBe('preview');
+  });
+
+  test('book button shows loading while opening Preview with Changes and Threads already loaded', async ({ page }) => {
+    const { server } = await setupAdoExtensionPage(page, {
+      hideInitialPreview: true,
+      keepInitialPathWithoutPreview: true,
+      waitForReady: false,
+      sidebarState: { collapsed: true },
+    });
+    const sidebar = page.locator('.adrc-sidebar');
+    const toggle = sidebar.locator('.adrc-sidebar-collapse');
+    const hint = sidebar.locator('.adrc-sidebar-loading-hint');
+    const outlineTab = sidebar.locator('[data-tab="outline"]');
+    const outlineHeading = sidebar.locator('.adrc-outline-body').getByText('Design Review', { exact: true });
+
+    await expect.poll(() => page.evaluate(() => window.ADORC_probe.startup().changesStatus)).toBe('ready');
+    await expect(sidebar.locator('[data-count="threads"]')).toHaveText(String(userThreadCount(server.threads)));
+    await expect(hint).toBeHidden();
+    await expect(sidebar.locator('.adrc-sidebar-setup')).toBeHidden();
+    const sidebarBox = await sidebar.boundingBox();
+    const filterBox = await sidebar.locator('.adrc-sidebar-filter').boundingBox();
+    expect(sidebarBox.x + sidebarBox.width - filterBox.x - filterBox.width).toBeLessThan(10);
+
+    // Let the extension select Preview, but defer the fixture's response until
+    // after the loading hint is checked.
+    await page.locator('.bolt-split-button-option').evaluate((trigger) => {
+      trigger.addEventListener('click', () => {
+        const previewOption = document.querySelector('.fixture-view-options [role="menuitem"]:last-child');
+        previewOption.addEventListener('click', (event) => event.stopImmediatePropagation(), { capture: true, once: true });
+      }, { once: true });
+    });
+    await sidebar.getByRole('button', { name: 'Show Outline' }).click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(outlineTab).toHaveAttribute('aria-selected', 'true');
+    const previewOption = page.getByRole('menuitem', { name: 'Preview', exact: true });
+    await expect(previewOption).toBeVisible();
+    await expect(hint).toBeVisible();
+    await expect(hint).toHaveText('Loading…');
+    await previewOption.click();
+
+    await waitForAdoReady(page, fixtures.DESIGN_PATH, userThreadCount(server.threads));
+    await expect(hint).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(outlineHeading).toBeHidden();
+
+    await toggle.click();
+    await expect(outlineTab).toHaveAttribute('aria-selected', 'true');
+    await expect(outlineHeading).toBeVisible();
   });
 
   test('orphaned Markdown pending jump releases the Preview action', async ({ page }) => {
@@ -602,7 +662,6 @@ test.describe('ADO SPA lifecycle and cross-file navigation', () => {
     await expect(page.locator('.markdown-preview-container h1')).toContainText('Design Review');
     await expect(page.locator('.adrc-thread-badge')).toHaveCount(2);
     await expect(page.locator('.adrc-sidebar')).toHaveCount(1);
-    await expect(page.locator('.adrc-sidebar-launcher')).toHaveCount(1);
 
     const outline = await page.evaluate(() => window.ADORC_probe.outline());
     expect(outline.cachedFilePath).toBe(fixtures.DESIGN_PATH);

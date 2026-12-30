@@ -37,6 +37,7 @@
     computeTableRowLine,
     mergeReplacedTables,
     renderMarkdownPreview,
+    recentChangelog,
     findFenceRangeAroundLine,
     sortThreadHeads,
     codeLineMarkerLayout,
@@ -62,7 +63,55 @@
     isInDeletedBlock,
     mapBlocksToSourceLines,
     buttonAnchor,
+    changeSpeech,
+    fileSpeech,
+    sentenceRange,
+    availableVoices,
+    pickVoice,
+    sentenceStep,
+    createSettingsStore,
   } = (typeof window !== 'undefined' && window.GRDC) || {};
+
+  // Preferences live in extension storage, which survives GitHub clearing its
+  // site data (for example when switching accounts). Values are shared by all
+  // GitHub accounts in the same browser profile.
+  const SETTINGS_KEYS = [
+    'grdc_sidebar_collapsed', 'grdc_sidebar_unresolved_only', 'grdc_auto_render_selected_markdown',
+    'grdc_sidebar_pos', 'grdc_sidebar_size', 'grdc_sidebar_tab',
+    'grdc_release_notes_seen', 'grdc_show_release_notes',
+    'grdc_listen_rate', 'grdc_listen_voice', 'grdc_listen_enabled', 'grdc_listen_online_voices',
+  ];
+  const extensionStorage = (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) || null;
+  function storageCall(method, arg) {
+    return new Promise((resolve, reject) => {
+      extensionStorage[method](arg, (result) => {
+        const error = chrome.runtime && chrome.runtime.lastError;
+        if (error) reject(new Error(error.message));
+        else resolve(result);
+      });
+    });
+  }
+  let pageStorage = null;
+  try { pageStorage = window.localStorage; } catch (_) {}
+  const settings = createSettingsStore({
+    keys: SETTINGS_KEYS,
+    area: extensionStorage && {
+      get: (keys) => storageCall('get', keys),
+      set: (items) => storageCall('set', items),
+      remove: (keys) => storageCall('remove', keys),
+    },
+    legacy: pageStorage,
+    onError: (error) => console.warn('[GRDC] Could not access saved settings:', error),
+  });
+  if (extensionStorage) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName === 'local') settings.applyChanges(changes);
+    });
+  } else {
+    window.addEventListener('storage', (event) => {
+      if (event.key && event.storageArea === pageStorage) settings.applyChanges({ [event.key]: { newValue: event.newValue } });
+    });
+  }
 
   // Wrap findTextInSource so we can keep the per-file diagnostic counter behavior
   // that the rest of the file relies on (resetting it before each file's scan).
@@ -79,6 +128,20 @@
   // ── State ──────────────────────────────────────────────────────────────────
 
   let prInfo = null; // { owner, repo, pullNumber, commitId }
+  // Listen to the changes (read aloud) — see listenFrom().
+  const LISTEN_RATE_KEY = 'grdc_listen_rate';
+  const LISTEN_VOICE_KEY = 'grdc_listen_voice';
+  const LISTEN_ENABLED_KEY = 'grdc_listen_enabled';
+  const LISTEN_ONLINE_KEY = 'grdc_listen_online_voices';
+  const speech = (typeof window !== 'undefined' && window.speechSynthesis) || null;
+  let listening = false;
+  let listenGen = 0; // bumped on every start / stop so stale utterance callbacks do nothing
+  let listenBlock = null;
+  let listenSentence = null; // { idx, k, count } of the sentence being spoken
+  // Whether moving to the next change scrolls the page to it. Turned off when the reader
+  // scrolls the page themselves; turned back on by any explicit jump (play, ◀ ▶, a card, ← →).
+  let listenFollow = true;
+  let listenError = '';
   let fileLineMap = new Map(); // Map<element, { path, line }>
   let hideRemovedContent = false;
   const threadReviewAnchors = new WeakMap();
@@ -832,6 +895,10 @@
   // alone caused worse regressions — see the 2026-06-17 conversation).
   let pathChangeTypeMap = new Map();
   const renderedMarkdownPaths = new Set();
+  const manuallySelectedSourcePaths = new Set();
+  let autoRenderGeneration = 0;
+  let autoRenderClick = false;
+  let fileSelectionGeneration = 0;
 
   // Invalidate the route-data cache so the next `fetchRouteData()` re-fetches.
   // Call this after any mutation that adds a comment / reply / resolution so
@@ -845,6 +912,7 @@
   // requests. Never let one PR's route payload, source files, comments, or
   // mention IDs leak into the next PR's review surface.
   function resetPrScopedState() {
+    stopListening();
     hideRemovedContent = false;
     clearRemovedContentVisibility();
     routeLifecycleGeneration++;
@@ -852,6 +920,8 @@
     pathDigestMap.clear();
     pathChangeTypeMap.clear();
     renderedMarkdownPaths.clear();
+    manuallySelectedSourcePaths.clear();
+    autoRenderGeneration++;
     rawSourceCache.clear();
     fileLineMap.clear();
     existingComments = [];
@@ -1366,13 +1436,25 @@
 
   document.addEventListener('click', (e) => {
     if (!looksLikeDiffToggle(e.target)) return;
+    const toggle = e.target.closest('button, a[role="button"], [data-tab-item]');
+    const container = toggle?.closest('div[id^="diff-"], [data-tagsearch-path], .file[data-path]');
+    const path = container && getContainerPath(container);
+    const label = toggle && resolveButtonHaystack(toggle);
+    if (e.isTrusted && path && label) {
+      if (/\bsource\b/.test(label) && !/rich|render/.test(label)) {
+        manuallySelectedSourcePaths.add(path);
+        autoRenderGeneration++;
+      } else if (/rich|render/.test(label)) {
+        manuallySelectedSourcePaths.delete(path);
+      }
+    }
     // Refresh the threads sidebar after the toggle completes — when the
     // user switches to source-diff our threads stay in the DOM (just
     // hidden), so `buildThreadsSidebar` itself decides whether to keep
     // showing the sidebar based on whether `.prose-diff` is visible.
     // Wrapped in a short delay so GitHub's toggle handler finishes first.
     setTimeout(() => { try { buildThreadsSidebar(); } catch (_) {} }, 100);
-    if (!sourceDiffDirty) {
+    if (!sourceDiffDirty || autoRenderClick) {
       console.log('[GRDC] Diff-toggle clicked but no pending mutation — letting GitHub handle it normally.');
       return;
     }
@@ -3184,6 +3266,39 @@
     // Thread actions (reply + resolve toggle)
     const actions = document.createElement('div');
     actions.className = 'grdc-thread-actions';
+    // Mutable so Resolve→Unresolve→Resolve and Reply and resolve all see the
+    // live state. (Capturing `isResolved` once leaks the stale initial value
+    // into later clicks → 401 "already resolved".)
+    let currentResolved = isResolved;
+    let resolveBtn = null;
+    const markResolved = (resolved) => {
+      // Drop cached route data so a re-init reflects the new resolved state.
+      invalidateRouteData();
+      currentResolved = resolved;
+      comments.forEach((comment) => { comment.isResolved = resolved; });
+      thread.classList.toggle('grdc-thread-resolved', resolved);
+      // Refresh the badge label so the "✓ resolved" tag appears /
+      // disappears in sync with the class toggle. Without this, the
+      // text built at initial render stays stale across toggles.
+      const labelEl = badge.querySelector('.grdc-thread-label');
+      if (labelEl) {
+        const bits = [];
+        if (resolved) bits.push('✓ resolved');
+        if (isOutdated) bits.push('outdated');
+        const newStateLabel = bits.length ? ` · ${bits.join(' · ')}` : '';
+        labelEl.textContent = `${comments.length} comment${comments.length > 1 ? 's' : ''}${lineLabel}${newStateLabel}`;
+      }
+      // Collapse the thread body when resolving (matches initial-render
+      // behavior where resolved threads start collapsed), expand on
+      // unresolve so the user can see what they're un-resolving.
+      if (body) body.style.display = resolved ? 'none' : 'block';
+      thread.classList.toggle('grdc-thread-collapsed', resolved);
+      if (resolveBtn && !resolveBtn.disabled) resolveBtn.textContent = resolved ? 'Unresolve' : 'Resolve';
+      actions.querySelectorAll('.grdc-reply-resolve').forEach((button) => { button.hidden = resolved; });
+      // Refresh the sidebar so the card's "resolved" tag + filter
+      // visibility (Unresolved-only) react to the toggle.
+      buildThreadsSidebar();
+    };
 
     if (canReply && headDbId) {
       const replyBtn = document.createElement('button');
@@ -3195,13 +3310,18 @@
         box.className = 'grdc-reply-box';
 
         let submitBtn;       // forward decl for use in submit handler
+        let resolveSubmitBtn;
         let editor;          // forward decl
 
-        const submit = async () => {
+        const submit = async (resolveAfter = false) => {
           const text = editor.textarea.value.trim();
           if (!text) return;
+          const activeBtn = resolveAfter ? resolveSubmitBtn : submitBtn;
+          const activeLabel = activeBtn.textContent;
           submitBtn.disabled = true;
-          submitBtn.textContent = 'Posting...';
+          if (resolveSubmitBtn) resolveSubmitBtn.disabled = true;
+          activeBtn.textContent = 'Posting...';
+          box.querySelectorAll('.grdc-error').forEach((err) => err.remove());
           const result = await postReply(threadId, headDbId, text);
           if (result.ok) {
             // Invalidate route-data cache: GitHub's own React UI optimistically
@@ -3233,24 +3353,41 @@
               });
             }
             box.remove();
-            buildThreadsSidebar();
+            if (!resolveAfter) {
+              buildThreadsSidebar();
+              return;
+            }
+            // Post first, then resolve: a failed resolve must not lose or repost the reply.
+            const resolved = currentResolved ? { ok: true } : await setThreadResolved(threadId, true);
+            if (resolved.ok) {
+              if (!currentResolved) markResolved(true);
+            } else {
+              buildThreadsSidebar();
+              const err = document.createElement('div');
+              err.className = 'grdc-error';
+              err.setAttribute('role', 'alert');
+              err.textContent = `✓ Reply posted, but the thread could not be resolved: ${resolved.error}. Use Resolve to try again.`;
+              actions.appendChild(err);
+            }
           } else {
             const err = document.createElement('div');
             err.className = 'grdc-error';
             err.textContent = `✗ ${result.error}`;
             box.appendChild(err);
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Reply';
+            if (resolveSubmitBtn) resolveSubmitBtn.disabled = false;
+            activeBtn.textContent = activeLabel;
           }
         };
 
-        editor = buildEditor({ placeholder: 'Write a reply...', minRows: 2, onSubmit: submit });
+        editor = buildEditor({ placeholder: 'Write a reply...', minRows: 2, onSubmit: () => submit(false) });
         box.appendChild(editor.root);
 
         const replyActions = document.createElement('div');
         replyActions.className = 'grdc-comment-actions';
         replyActions.innerHTML = `
           <button class="grdc-btn grdc-btn-cancel grdc-reply-cancel">Cancel</button>
+          ${canResolve ? '<button class="grdc-btn grdc-btn-cancel grdc-reply-resolve">Reply and resolve</button>' : ''}
           <button class="grdc-btn grdc-btn-primary grdc-reply-submit" title="Ctrl/⌘ + Enter">Reply</button>
         `;
         box.appendChild(replyActions);
@@ -3258,19 +3395,20 @@
         actions.appendChild(box);
 
         submitBtn = box.querySelector('.grdc-reply-submit');
+        resolveSubmitBtn = box.querySelector('.grdc-reply-resolve');
         box.querySelector('.grdc-reply-cancel').addEventListener('click', () => box.remove());
-        submitBtn.addEventListener('click', submit);
+        submitBtn.addEventListener('click', () => submit(false));
+        if (resolveSubmitBtn) {
+          resolveSubmitBtn.hidden = currentResolved;
+          resolveSubmitBtn.addEventListener('click', () => submit(true));
+        }
         editor.focus();
       });
       actions.appendChild(replyBtn);
     }
 
     if (canResolve) {
-      // Track current state in a mutable cell so clicking Resolve→Unresolve→Resolve
-      // toggles the action correctly. (Capturing `isResolved` once leaks the stale
-      // initial value into every subsequent click → 401 "already resolved".)
-      let currentResolved = isResolved;
-      const resolveBtn = document.createElement('button');
+      resolveBtn = document.createElement('button');
       resolveBtn.className = 'grdc-btn grdc-btn-cancel';
       resolveBtn.textContent = currentResolved ? 'Unresolve' : 'Resolve';
       resolveBtn.addEventListener('click', async () => {
@@ -3279,32 +3417,8 @@
         resolveBtn.textContent = '...';
         const result = await setThreadResolved(threadId, !currentResolved);
         if (result.ok) {
-          // Drop cached route data so a re-init reflects the new resolved state.
-          invalidateRouteData();
-          currentResolved = !currentResolved;
-          comments.forEach((comment) => { comment.isResolved = currentResolved; });
+          markResolved(!currentResolved);
           resolveBtn.textContent = '✓';
-          // Update visual state immediately
-          thread.classList.toggle('grdc-thread-resolved', currentResolved);
-          // Refresh the badge label so the "✓ resolved" tag appears /
-          // disappears in sync with the class toggle. Without this, the
-          // text built at initial render stays stale across toggles.
-          const labelEl = badge.querySelector('.grdc-thread-label');
-          if (labelEl) {
-            const bits = [];
-            if (currentResolved) bits.push('✓ resolved');
-            if (isOutdated) bits.push('outdated');
-            const newStateLabel = bits.length ? ` · ${bits.join(' · ')}` : '';
-            labelEl.textContent = `${comments.length} comment${comments.length > 1 ? 's' : ''}${lineLabel}${newStateLabel}`;
-          }
-          // Collapse the thread body when resolving (matches initial-render
-          // behavior where resolved threads start collapsed), expand on
-          // unresolve so the user can see what they're un-resolving.
-          if (body) body.style.display = currentResolved ? 'none' : 'block';
-          thread.classList.toggle('grdc-thread-collapsed', currentResolved);
-          // Refresh the sidebar so the card's "resolved" tag + filter
-          // visibility (Unresolved-only) react to the toggle.
-          buildThreadsSidebar();
           setTimeout(() => {
             resolveBtn.textContent = currentResolved ? 'Unresolve' : 'Resolve';
             resolveBtn.disabled = false;
@@ -3470,7 +3584,7 @@
   // (`↑` / `↓` plus an `n / total` count) and a chord-keyboard binding
   // (`g j` / `g k`). Includes a View options dropdown. Hidden
   // entirely when there are 0 threads on the page. Collapsed state and the
-  // filter state persist in `localStorage` (per origin, not per repo — a
+  // filter state persist in saved settings (not per repo or account — a
   // user's preference travels across PRs).
   //
   // Source of truth: queries `.grdc-existing-thread` elements after
@@ -3481,15 +3595,158 @@
 
   const SIDEBAR_COLLAPSE_KEY = 'grdc_sidebar_collapsed';
   const SIDEBAR_FILTER_KEY = 'grdc_sidebar_unresolved_only';
+  const AUTO_RENDER_KEY = 'grdc_auto_render_selected_markdown';
   const SIDEBAR_POS_KEY = 'grdc_sidebar_pos';
   const SIDEBAR_SIZE_KEY = 'grdc_sidebar_size';
   // Floors must match the CSS `min-width` / `min-height` on `.grdc-sidebar`.
   // We clamp persisted sizes on both read and write so a transient narrow
   // render (e.g. during initial paint before content settles) can't poison
-  // localStorage with a tiny size that the next page load would honor.
-  const SIDEBAR_MIN_WIDTH = 480;
+  // saved settings with a tiny size that the next page load would honor.
+  const SIDEBAR_MIN_WIDTH = 462;
+  // Width with What's new hidden; the narrowest valid saved size.
+  const SIDEBAR_COMPACT_MIN_WIDTH = 434;
   const SIDEBAR_MIN_HEIGHT = 120;
   const SIDEBAR_TAB_KEY = 'grdc_sidebar_tab';
+  const RELEASE_NOTES_SEEN_KEY = 'grdc_release_notes_seen';
+  const SHOW_RELEASE_NOTES_KEY = 'grdc_show_release_notes';
+  const temporarilyExpandedForNotes = new WeakSet();
+
+  function releaseNotesEnabled() {
+    try {
+      return settings.getItem(SHOW_RELEASE_NOTES_KEY) !== '0';
+    } catch (_) {
+      return true;
+    }
+  }
+
+  // Hiding only removes the help control; it never marks an announcement read.
+  function applyReleaseNotesVisibility(sidebar, show) {
+    sidebar.querySelector('.grdc-show-release-notes').checked = show;
+    sidebar.querySelector('.grdc-sidebar-release-notes').hidden = !show;
+    sidebar.classList.toggle('grdc-release-notes-off', !show);
+    if (!show) showReleaseNotes(sidebar, false);
+    fitSidebarToHeader(sidebar);
+  }
+
+  function syncReleaseNotesIndicator(sidebar) {
+    const button = sidebar.querySelector('.grdc-sidebar-release-notes');
+    let unread;
+    try {
+      unread = settings.getItem(RELEASE_NOTES_SEEN_KEY) !== window.GRDC_RELEASE_NOTES.announcementVersion;
+    } catch (error) {
+      console.warn('[GRDC] Could not read release notes state:', error);
+      unread = true;
+    }
+    const label = unread ? "What's new — unread" : "What's new";
+    button.dataset.unread = String(unread);
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    return unread;
+  }
+
+  function showReleaseNotes(sidebar, show) {
+    if (show && sidebar.classList.contains('grdc-sidebar-collapsed')) {
+      temporarilyExpandedForNotes.add(sidebar);
+      sidebar.classList.remove('grdc-sidebar-collapsed');
+    } else if (!show && temporarilyExpandedForNotes.delete(sidebar)) {
+      sidebar.classList.add('grdc-sidebar-collapsed');
+    }
+    sidebar.classList.toggle('grdc-release-notes-open', show);
+    sidebar.querySelector('.grdc-release-notes').hidden = !show;
+    sidebar.querySelector('.grdc-sidebar-release-notes').setAttribute('aria-expanded', String(show));
+  }
+
+  function markReleaseNotesSeen(sidebar, version) {
+    try {
+      settings.setItem(RELEASE_NOTES_SEEN_KEY, version);
+    } catch (error) {
+      console.warn('[GRDC] Could not save release notes state:', error);
+    }
+    syncReleaseNotesIndicator(sidebar);
+  }
+
+  function setupReleaseNotes(sidebar) {
+    const notes = window.GRDC_RELEASE_NOTES;
+    const history = sidebar.querySelector('.grdc-release-notes-history');
+    try {
+      for (const release of recentChangelog(window.GRDC_CHANGELOG, notes.announcementVersion)) {
+        const section = document.createElement('section');
+        const heading = document.createElement('h3');
+        heading.textContent = release.title;
+        const body = document.createElement('div');
+        const template = document.createElement('template');
+        template.innerHTML = renderMarkdownPreview(release.body.replace(/^(#{3,5})(\s)/gm, '#$1$2'));
+        // Keep bundled notes offline even if a future changelog contains images.
+        for (const image of template.content.querySelectorAll('img')) {
+          const label = image.alt || 'Image';
+          const source = image.getAttribute('src');
+          image.replaceWith(document.createTextNode(source ? `${label} (${source})` : label));
+        }
+        body.appendChild(template.content);
+        section.append(heading, body);
+        history.appendChild(section);
+      }
+    } catch (error) {
+      console.error('[GRDC] Could not display the bundled changelog:', error);
+      const message = document.createElement('p');
+      message.setAttribute('role', 'alert');
+      message.textContent = 'Could not load the changelog. Reload the extension and try again.';
+      history.replaceChildren(message);
+    }
+    const button = sidebar.querySelector('.grdc-sidebar-release-notes');
+    button.addEventListener('click', () => {
+      markReleaseNotesSeen(sidebar, notes.announcementVersion);
+      showReleaseNotes(sidebar, true);
+    });
+    sidebar.querySelector('.grdc-release-notes-close').addEventListener('click', () => {
+      markReleaseNotesSeen(sidebar, notes.announcementVersion);
+      showReleaseNotes(sidebar, false);
+      button.focus();
+    });
+    sidebar.querySelector('.grdc-show-release-notes').addEventListener('change', (event) => {
+      try {
+        settings.setItem(SHOW_RELEASE_NOTES_KEY, event.target.checked ? '1' : '0');
+      } catch (error) {
+        console.warn("[GRDC] Could not save What's new preference:", error);
+      }
+      applyReleaseNotesVisibility(sidebar, event.target.checked);
+      syncViewOptions(sidebar);
+    });
+    syncReleaseNotesIndicator(sidebar);
+    applyReleaseNotesVisibility(sidebar, releaseNotesEnabled());
+  }
+
+  settings.subscribe((event) => {
+    if (event.key !== RELEASE_NOTES_SEEN_KEY && event.key !== SHOW_RELEASE_NOTES_KEY) return;
+    const sidebar = document.querySelector('.grdc-sidebar');
+    if (!sidebar) return;
+    if (event.key === RELEASE_NOTES_SEEN_KEY) {
+      syncReleaseNotesIndicator(sidebar);
+    } else {
+      applyReleaseNotesVisibility(sidebar, event.newValue !== '0');
+      syncViewOptions(sidebar);
+    }
+  });
+
+  function syncViewOptions(sidebar) {
+    const removed = sidebar.querySelector('.grdc-show-removed');
+    const resolved = sidebar.querySelector('.grdc-show-resolved');
+    const autoRender = sidebar.querySelector('.grdc-auto-render');
+    const button = sidebar.querySelector('.grdc-sidebar-header-filter');
+    const filtered = !removed.checked || !resolved.checked;
+    const label = filtered ? 'View options — content hidden' : 'View options';
+    button.dataset.filtered = String(filtered);
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    const listenEnabled = sidebar.querySelector('.grdc-listen-enabled');
+    const listenOnline = sidebar.querySelector('.grdc-listen-online');
+    sidebar.classList.toggle('grdc-listen-on', listenEnabled.checked);
+    fitSidebarToHeader(sidebar);
+    const releaseNotes = sidebar.querySelector('.grdc-show-release-notes');
+    sidebar.querySelector('.grdc-restore-defaults').disabled =
+      removed.checked && resolved.checked && !autoRender.checked && !listenEnabled.checked && !listenOnline.checked &&
+      releaseNotes.checked;
+  }
   let sidebarCurrentIdx = 0;
   // Per-block index for the "prev/next change" feature — separate from
   // `sidebarCurrentIdx` because change-nav (walks `.added`/`.removed`/`<ins>`
@@ -3535,10 +3792,11 @@
   function navigateToPageTarget(resolveTarget, options = {}) {
     const resolve = typeof resolveTarget === 'function' ? resolveTarget : () => resolveTarget;
     const block = options.block === 'center' ? 'center' : 'start';
-    const targetY = block === 'center' ? window.innerHeight / 2 : 120;
     const sequence = ++pageNavigationSequence;
     const target = resolve();
     if (!target || !target.isConnected) return;
+    // GitHub's sticky toolbar row and file header can cover more than 120px.
+    let targetY = block === 'center' ? window.innerHeight / 2 : Math.max(120, stickyTopInset(target) + 16);
 
     function pointFor(element) {
       const rect = element.getBoundingClientRect();
@@ -3567,7 +3825,12 @@
       lastScrollY = window.scrollY;
       lastPoint = point;
 
-      const error = point - targetY;
+      let error = point - targetY;
+      if (now - stableSince >= 120 && Math.abs(error) > 4 && corrections < 4 && block === 'start') {
+        // The file header that sticks over the target may differ from the one seen before scrolling.
+        targetY = Math.max(120, stickyTopInset(current) + 16);
+        error = point - targetY;
+      }
       if (now - stableSince >= 120 && Math.abs(error) > 4 && corrections < 4) {
         corrections++;
         window.scrollTo({ top: Math.max(0, window.scrollY + error), behavior: 'instant' });
@@ -3579,6 +3842,25 @@
       if (now - startedAt < 3000) requestAnimationFrame(verify);
     }
     requestAnimationFrame(verify);
+  }
+
+  // Bottom edge (viewport px) of sticky / fixed page chrome covering the top of the
+  // viewport above `target`'s column — GitHub's files toolbar and sticky file header.
+  function stickyTopInset(target) {
+    const rect = target.getBoundingClientRect();
+    const x = Math.min(window.innerWidth - 1, Math.max(0, rect.left + 8));
+    let inset = 0;
+    for (let y = 0; y < window.innerHeight / 2; y += 6) {
+      let covered = false;
+      for (let el = document.elementFromPoint(x, y); el && el !== document.body; el = el.parentElement) {
+        if (el.closest('.grdc-sidebar, .grdc-view-options')) break;
+        const pos = getComputedStyle(el).position;
+        if (pos === 'sticky' || pos === 'fixed') { covered = true; break; }
+      }
+      if (covered) inset = y + 6;
+      else if (y > inset + 30) break; // past the stacked headers
+    }
+    return inset;
   }
 
   function revealSidebarCard(card) {
@@ -3594,7 +3876,7 @@
     }
   }
 
-  // Drag-to-move on the header. Position persists in `localStorage` as
+  // Drag-to-move on the header. Position persists in saved settings as
   // `{left, top}` in viewport coordinates. We clamp to keep at least 80px
   // of the header on-screen so a window resize can't strand the sidebar.
   function attachSidebarDrag(sidebar, handle) {
@@ -3627,7 +3909,7 @@
         document.removeEventListener('mouseup', onUp);
         sidebar.classList.remove('grdc-sidebar-dragging');
         try {
-          localStorage.setItem(SIDEBAR_POS_KEY, JSON.stringify({
+          settings.setItem(SIDEBAR_POS_KEY, JSON.stringify({
             left: parseFloat(sidebar.style.left),
             top: parseFloat(sidebar.style.top),
           }));
@@ -3640,7 +3922,7 @@
 
   function applySidebarPersistedPos(sidebar) {
     try {
-      const raw = localStorage.getItem(SIDEBAR_POS_KEY);
+      const raw = settings.getItem(SIDEBAR_POS_KEY);
       if (raw) {
         const { left, top } = JSON.parse(raw);
         if (Number.isFinite(left) && Number.isFinite(top)) {
@@ -3666,11 +3948,12 @@
       }
     } catch (_) {}
     try {
-      const raw = localStorage.getItem(SIDEBAR_SIZE_KEY);
+      const raw = settings.getItem(SIDEBAR_SIZE_KEY);
       if (raw) {
         const { width, height } = JSON.parse(raw);
-        const clamped = window.GRDC.clampSize(width, height, SIDEBAR_MIN_WIDTH, SIDEBAR_MIN_HEIGHT);
-        if (clamped.width != null) sidebar.style.width = `${clamped.width}px`;
+        const clamped = window.GRDC.clampSize(width, height, SIDEBAR_COMPACT_MIN_WIDTH, SIDEBAR_MIN_HEIGHT);
+        // Default widths follow CSS so optional header buttons can grow or shrink the bar.
+        if (clamped.width != null && clamped.width > SIDEBAR_MIN_WIDTH) sidebar.style.width = `${clamped.width}px`;
         if (clamped.height != null) sidebar.style.height = `${clamped.height}px`;
       }
     } catch (_) {}
@@ -3681,7 +3964,7 @@
   // once globally; no-ops when the sidebar isn't on the page or hasn't
   // been moved away from its default right-dock.
   //
-  // IMPORTANT: we never write the clamped value back to localStorage. The
+  // IMPORTANT: we never write the clamped value back to saved settings. The
   // stored position is the user's *intent* (where they dropped it on a
   // larger window); the displayed position is just `clamp(intent, current
   // viewport)`. Shrinking the window slides the sidebar inward to B; then
@@ -3697,7 +3980,7 @@
         if (!sidebar) return;
         let intentLeft, intentTop;
         try {
-          const raw = localStorage.getItem(SIDEBAR_POS_KEY);
+          const raw = settings.getItem(SIDEBAR_POS_KEY);
           if (raw) {
             const p = JSON.parse(raw);
             if (Number.isFinite(p.left) && Number.isFinite(p.top)) {
@@ -3790,12 +4073,13 @@
   // without DevTools. Bound to `Shift+T`.
   function resetSidebarLayout() {
     try {
-      localStorage.removeItem(SIDEBAR_POS_KEY);
-      localStorage.removeItem(SIDEBAR_SIZE_KEY);
-      localStorage.removeItem(SIDEBAR_COLLAPSE_KEY);
+      settings.removeItem(SIDEBAR_POS_KEY);
+      settings.removeItem(SIDEBAR_SIZE_KEY);
+      settings.removeItem(SIDEBAR_COLLAPSE_KEY);
     } catch (_) {}
     const sidebar = document.querySelector('.grdc-sidebar');
     if (sidebar) {
+      temporarilyExpandedForNotes.delete(sidebar);
       sidebar.style.left = '';
       sidebar.style.top = '';
       sidebar.style.right = '';
@@ -3817,29 +4101,75 @@
     const sidebar = document.querySelector('.grdc-sidebar');
     if (!sidebar) return;
     const isCollapsed = sidebar.classList.toggle('grdc-sidebar-collapsed');
-    try { localStorage.setItem(SIDEBAR_COLLAPSE_KEY, isCollapsed ? '1' : '0'); } catch (_) {}
+    if (isCollapsed) showReleaseNotes(sidebar, false);
+    try { settings.setItem(SIDEBAR_COLLAPSE_KEY, isCollapsed ? '1' : '0'); } catch (_) {}
+  }
+
+  // The default width fits typical counters with no slack; widen only when
+  // long counts (e.g. `12/34 (123)`) would otherwise clip the toolbar.
+  function fitSidebarToHeader(sidebar) {
+    const header = sidebar.querySelector('.grdc-sidebar-header');
+    if (!header) return;
+    sidebar.style.minWidth = '';
+    const style = getComputedStyle(header);
+    const sidebarStyle = getComputedStyle(sidebar);
+    const inset = sidebarStyle.boxSizing === 'border-box'
+      ? parseFloat(sidebarStyle.borderLeftWidth) + parseFloat(sidebarStyle.borderRightWidth) +
+        parseFloat(sidebarStyle.paddingLeft) + parseFloat(sidebarStyle.paddingRight)
+      : 0;
+    const widths = Array.from(header.children, (child) => child.getBoundingClientRect().width).filter(Boolean);
+    const required = Math.ceil(widths.reduce((sum, width) => sum + width, 0) +
+      Math.max(0, widths.length - 1) * parseFloat(style.columnGap) +
+      parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + inset);
+    if (required > parseFloat(sidebarStyle.minWidth)) {
+      sidebar.style.minWidth = `${required}px`;
+    }
+  }
+
+  function observeSidebarHeaderFit(sidebar) {
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => fitSidebarToHeader(sidebar));
+    for (const counter of sidebar.querySelectorAll('.grdc-sidebar-changes-count, .grdc-sidebar-count')) {
+      ro.observe(counter);
+    }
   }
 
   // Persist resize: watch for size changes via ResizeObserver and write to
-  // localStorage on a debounce so we don't thrash storage during the drag.
+  // saved settings on a debounce so we don't thrash storage during the drag.
   function observeSidebarResize(sidebar) {
     if (typeof ResizeObserver === 'undefined') return;
     let writeTimer = null;
+    let intendedWidth = sidebar.offsetWidth;
+    let previousWidth = intendedWidth;
+    let previousInlineWidth = sidebar.style.width;
     const ro = new ResizeObserver(() => {
+      if (temporarilyExpandedForNotes.has(sidebar)) {
+        clearTimeout(writeTimer);
+        return;
+      }
       if (sidebar.classList.contains('grdc-sidebar-collapsed')) return;
       for (const item of sidebar._grdcResizeScrollLock || []) {
         if (item.scroller.isConnected) item.scroller.scrollTop = item.scrollTop;
       }
+      const width = sidebar.offsetWidth;
+      const autoMin = parseFloat(sidebar.style.minWidth);
+      // Remember the user's width rather than a temporary long-counter expansion.
+      if (!sidebar.style.width && previousInlineWidth) {
+        intendedWidth = SIDEBAR_MIN_WIDTH;
+      } else if (!autoMin || width > autoMin + 2 || (sidebar._grdcResizeScrollLock && width !== previousWidth)) {
+        intendedWidth = width;
+      }
+      previousWidth = width;
+      previousInlineWidth = sidebar.style.width;
       clearTimeout(writeTimer);
       writeTimer = setTimeout(() => {
         try {
-          const w = sidebar.offsetWidth;
           const h = sidebar.offsetHeight;
           // Don't persist obviously-bogus sizes. Anything below the CSS
           // min-* is a transient render glitch, not a user resize.
-          const clamped = window.GRDC.clampSize(w, h, SIDEBAR_MIN_WIDTH, SIDEBAR_MIN_HEIGHT);
+          const clamped = window.GRDC.clampSize(intendedWidth, h, SIDEBAR_COMPACT_MIN_WIDTH, SIDEBAR_MIN_HEIGHT);
           if (clamped.width == null || clamped.height == null) return;
-          localStorage.setItem(SIDEBAR_SIZE_KEY, JSON.stringify({
+          settings.setItem(SIDEBAR_SIZE_KEY, JSON.stringify({
             width: clamped.width,
             height: clamped.height,
           }));
@@ -3981,8 +4311,8 @@
     // why the sidebar is still there.
     const forceOutlineTab = threadEls.length === 0 && outlineUseful;
 
-    const unresolvedOnly = localStorage.getItem(SIDEBAR_FILTER_KEY) === '1';
-    const collapsed = localStorage.getItem(SIDEBAR_COLLAPSE_KEY) === '1';
+    const unresolvedOnly = settings.getItem(SIDEBAR_FILTER_KEY) === '1';
+    const collapsed = settings.getItem(SIDEBAR_COLLAPSE_KEY) === '1';
     const visible = threadEls.filter(t =>
       !unresolvedOnly || !t.classList.contains('grdc-thread-resolved'));
     threadEls.forEach((thread) => {
@@ -4042,6 +4372,10 @@
               <!-- chevron-right -->
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
             </button>
+            <button class="grdc-sidebar-listen" title="Listen to the changes — reads each change aloud, then the next" aria-label="Listen to the changes" aria-pressed="false">
+              <svg class="grdc-listen-play" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z"/></svg>
+              <svg class="grdc-listen-pause" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4 2.5h2.75v11H4zM9.25 2.5H12v11H9.25z"/></svg>
+            </button>
           </span>
           <span class="grdc-sidebar-separator" aria-hidden="true"></span>
           <span class="grdc-sidebar-nav">
@@ -4072,22 +4406,51 @@
           </span>
           <span class="grdc-sidebar-separator" aria-hidden="true"></span>
           <button type="button" class="grdc-sidebar-header-filter" title="View options" aria-label="View options" aria-haspopup="dialog" aria-expanded="false" aria-controls="grdc-view-options" popovertarget="grdc-view-options" data-filtered="false">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-              <path class="grdc-icon-outline" fill="currentColor" fill-rule="evenodd" d="M.75 3A.75.75 0 0 1 1.5 2.25h13a.75.75 0 0 1 .6 1.2L10 10.25v3.25a.75.75 0 0 1-1.2.6l-2.5-1.88a.75.75 0 0 1-.3-.6V10.25L.9 3.45A.75.75 0 0 1 .75 3Zm2.25.75 4.6 6.13a.75.75 0 0 1 .15.45v1.69l1 .75v-2.44a.75.75 0 0 1 .15-.45L13.5 3.75h-10.5Z"/>
-              <path class="grdc-icon-solid" fill="currentColor" d="M.75 3A.75.75 0 0 1 1.5 2.25h13a.75.75 0 0 1 .6 1.2L10 10.25v3.25a.75.75 0 0 1-1.2.6l-2.5-1.88a.75.75 0 0 1-.3-.6V10.25L.9 3.45A.75.75 0 0 1 .75 3Z"/>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">
+              <path d="M6.7 1h2.6l.3 1.5c.4.1.8.25 1.1.45l1.3-.85 1.85 1.85-.85 1.3c.2.3.35.7.45 1.1l1.5.35v2.6l-1.5.3c-.1.4-.25.8-.45 1.1l.85 1.3-1.85 1.85-1.3-.85c-.3.2-.7.35-1.1.45L9.3 15H6.7l-.3-1.55a5 5 0 0 1-1.1-.45l-1.3.85-1.85-1.85.85-1.3a5 5 0 0 1-.45-1.1L1 9.3V6.7l1.55-.35c.1-.4.25-.8.45-1.1l-.85-1.3L4 2.1l1.3.85c.3-.2.7-.35 1.1-.45Z"/>
+              <circle cx="8" cy="8" r="1.7"/>
             </svg>
+            <span class="grdc-filter-indicator" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="grdc-sidebar-release-notes" title="What's new" aria-label="What's new" aria-expanded="false" aria-controls="grdc-release-notes" data-unread="false">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Zm0 1.25a2.1 2.1 0 0 0-2.1 2.1.75.75 0 0 0 1.5 0 .6.6 0 1 1 .95.49c-.69.49-1.1 1.08-1.1 1.91v.25a.75.75 0 0 0 1.5 0v-.25c0-.21.06-.36.47-.65A2.1 2.1 0 0 0 8 3.75ZM8 10a.9.9 0 1 0 0 1.8A.9.9 0 0 0 8 10Z"/></svg>
+            <span class="grdc-release-notes-indicator" aria-hidden="true"></span>
           </button>
         </div>
+        <div class="grdc-error grdc-listen-status" role="alert"></div>
         <div id="grdc-view-options" class="grdc-view-options" popover role="dialog" aria-label="View options">
           <div class="grdc-view-options-title">View options</div>
-          <label><input type="checkbox" class="grdc-show-removed" autofocus> Show removed content</label>
-          <label><input type="checkbox" class="grdc-show-resolved"> Show resolved comments</label>
+          <fieldset><legend>Visibility</legend>
+            <label><input type="checkbox" class="grdc-show-removed" autofocus> Show removed content</label>
+            <label><input type="checkbox" class="grdc-show-resolved"> Show resolved comments</label>
+          </fieldset>
+          <fieldset><legend>Behavior</legend>
+            <label><input type="checkbox" class="grdc-auto-render"> Render Markdown when selected</label>
+            <label><input type="checkbox" class="grdc-show-release-notes" checked> Show What's new</label>
+          </fieldset>
+          <fieldset class="grdc-listen-option"><legend>Listening</legend>
+            <label><input type="checkbox" class="grdc-listen-enabled"> Enable Listening</label>
+            <label class="grdc-listen-option grdc-listen-setting">Speed <select class="grdc-listen-rate">
+              <option value="0.8">0.8×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option><option value="2.5">2.5×</option><option value="3">3×</option>
+            </select></label>
+            <label class="grdc-listen-option grdc-listen-setting">Voice <select class="grdc-listen-voice"><option value="">Default</option></select></label>
+            <label class="grdc-listen-setting"><input type="checkbox" class="grdc-listen-online" aria-describedby="grdc-listen-online-note"> Allow online voices</label>
+            <p id="grdc-listen-online-note" class="grdc-listen-setting grdc-listen-online-note">When you use an online voice, the PR text being read may be sent to its provider, such as Google or Microsoft.</p>
+          </fieldset>
+          <button type="button" class="grdc-restore-defaults">Restore defaults</button>
         </div>
         <div class="grdc-sidebar-tabs" role="tablist">
           <button class="grdc-sidebar-tab grdc-sidebar-tab-active" data-grdc-tab="changes" role="tab" aria-selected="true" title="Changes (1)">Changes</button>
           <button class="grdc-sidebar-tab" data-grdc-tab="threads" role="tab" aria-selected="false" title="Threads (2)">Threads</button>
           <button class="grdc-sidebar-tab" data-grdc-tab="outline" role="tab" aria-selected="false" title="Outline (3)">Outline</button>
         </div>
+        <section id="grdc-release-notes" class="grdc-release-notes" aria-labelledby="grdc-release-notes-title" hidden>
+          <div class="grdc-release-notes-heading">
+            <h2 id="grdc-release-notes-title">What's new</h2>
+            <button type="button" class="grdc-release-notes-close" aria-label="Close What's new">×</button>
+          </div>
+          <div class="grdc-release-notes-history"></div>
+        </section>
         <div class="grdc-sidebar-pane grdc-sidebar-pane-threads" data-grdc-pane="threads">
           <div class="grdc-sidebar-list" role="list"></div>
         </div>
@@ -4105,16 +4468,19 @@
         </div>
       `;
       document.body.appendChild(sidebar);
+      setupReleaseNotes(sidebar);
 
       const headerEl = sidebar.querySelector('.grdc-sidebar-header');
       attachSidebarDrag(sidebar, headerEl);
       applySidebarPersistedPos(sidebar);
       attachSidebarResizeScrollLock(sidebar);
       observeSidebarResize(sidebar);
+      observeSidebarHeaderFit(sidebar);
 
       sidebar.querySelector('.grdc-sidebar-collapse').addEventListener('click', () => {
         const isCollapsed = sidebar.classList.toggle('grdc-sidebar-collapsed');
-        try { localStorage.setItem(SIDEBAR_COLLAPSE_KEY, isCollapsed ? '1' : '0'); } catch (_) {}
+        if (isCollapsed) showReleaseNotes(sidebar, false);
+        try { settings.setItem(SIDEBAR_COLLAPSE_KEY, isCollapsed ? '1' : '0'); } catch (_) {}
       });
       const viewButton = sidebar.querySelector('.grdc-sidebar-header-filter');
       const viewOptions = sidebar.querySelector('.grdc-view-options');
@@ -4137,8 +4503,36 @@
         hideRemovedContent = !event.target.checked;
         clearRemovedContentVisibility();
         applyRemovedContentVisibility();
-        viewButton.dataset.filtered = String(hideRemovedContent || !sidebar.querySelector('.grdc-show-resolved').checked);
+        syncViewOptions(sidebar);
         buildChangesPane(sidebar);
+      });
+      sidebar.querySelector('.grdc-auto-render').addEventListener('change', (event) => {
+        try {
+          settings.setItem(AUTO_RENDER_KEY, event.target.checked ? '1' : '0');
+        } catch (error) {
+          console.warn('[GRDC] Could not save auto-render preference:', error);
+          event.target.checked = !event.target.checked;
+          syncViewOptions(sidebar);
+          return;
+        }
+        if (!event.target.checked) autoRenderGeneration++;
+        syncViewOptions(sidebar);
+      });
+      sidebar.querySelector('.grdc-restore-defaults').addEventListener('click', () => {
+        for (const [selector, checked] of [
+          ['.grdc-auto-render', false],
+          ['.grdc-listen-enabled', false],
+          ['.grdc-listen-online', false],
+          ['.grdc-show-removed', true],
+          ['.grdc-show-resolved', true],
+          ['.grdc-show-release-notes', true],
+        ]) {
+          const input = sidebar.querySelector(selector);
+          if (input.checked === checked) continue;
+          input.checked = checked;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        syncViewOptions(sidebar);
       });
       sidebar.querySelector('.grdc-sidebar-prev').addEventListener('click', () => sidebarJump(-1));
       sidebar.querySelector('.grdc-sidebar-next').addEventListener('click', () => sidebarJump(+1));
@@ -4148,6 +4542,7 @@
       // distinct from the thread prev/next chevrons next door.
       sidebar.querySelector('.grdc-sidebar-prev-change').addEventListener('click', () => changesJump(-1));
       sidebar.querySelector('.grdc-sidebar-next-change').addEventListener('click', () => changesJump(+1));
+      setupListenControls(sidebar);
       // Diff/Thread icon shortcuts — clicking the file-diff icon or the
       // comment-discussion icon acts as "go to next" (same as the right
       // chevron). The mockup spec calls this out: "File diff and comment
@@ -4174,7 +4569,7 @@
       const threadIconBtn = sidebar.querySelector('.grdc-sidebar-thread-icon');
       if (threadIconBtn) threadIconBtn.addEventListener('click', () => jumpToFirstInCurrentFile(sidebar, 'threads'));
       sidebar.querySelector('.grdc-show-resolved').addEventListener('change', (e) => {
-        try { localStorage.setItem(SIDEBAR_FILTER_KEY, e.target.checked ? '0' : '1'); } catch (_) {}
+        try { settings.setItem(SIDEBAR_FILTER_KEY, e.target.checked ? '0' : '1'); } catch (_) {}
         buildThreadsSidebar();
       });
 
@@ -4186,10 +4581,11 @@
       sidebar.querySelector('.grdc-sidebar-render-md').addEventListener('click', async (e) => {
         e.preventDefault();
         await expandAndRenderAllMd(sidebar);
+        showReleaseNotes(sidebar, false);
         setSidebarTab(sidebar, 'outline');
       });
 
-      // Tab switching. Active state persists in `localStorage` per origin.
+      // Tab switching. Active state persists in saved settings.
       sidebar.querySelectorAll('.grdc-sidebar-tab').forEach(tab => {
         tab.addEventListener('click', () => {
           const target = tab.dataset.grdcTab;
@@ -4211,8 +4607,8 @@
       });
     }
 
-    // Apply persisted state.
-    sidebar.classList.toggle('grdc-sidebar-collapsed', collapsed);
+    // Keep an open What's new preview visible during a sidebar rebuild.
+    sidebar.classList.toggle('grdc-sidebar-collapsed', collapsed && !temporarilyExpandedForNotes.has(sidebar));
     const renderAllBtn = sidebar.querySelector('.grdc-sidebar-render-md');
     const largePrMode = isVirtualizedLargePrMode();
     const renderState = markdownRenderState();
@@ -4222,8 +4618,10 @@
     }
     sidebar.querySelector('.grdc-show-resolved').checked = !unresolvedOnly;
     sidebar.querySelector('.grdc-show-removed').checked = !hideRemovedContent;
-    const headerFilter = sidebar.querySelector('.grdc-sidebar-header-filter');
-    headerFilter.dataset.filtered = String(unresolvedOnly || hideRemovedContent);
+    sidebar.querySelector('.grdc-auto-render').checked = settings.getItem(AUTO_RENDER_KEY) === '1';
+    sidebar.querySelector('.grdc-listen-enabled').checked = settings.getItem(LISTEN_ENABLED_KEY) === '1';
+    sidebar.querySelector('.grdc-listen-online').checked = settings.getItem(LISTEN_ONLINE_KEY) === '1';
+    syncViewOptions(sidebar);
 
     // When Threads is empty but Outline still has content, force-switch
     // to the Outline tab. Also rebuild the outline pane since its content
@@ -4342,7 +4740,7 @@
     // so the empty Threads list doesn't look like "the sidebar is
     // broken". Doesn't persist — once threads are back, the user's
     // saved preference resumes.
-    const savedTab = localStorage.getItem(SIDEBAR_TAB_KEY) || 'changes';
+    const savedTab = settings.getItem(SIDEBAR_TAB_KEY) || 'changes';
     setSidebarTab(sidebar, forceOutlineTab ? 'outline' : savedTab);
   }
 
@@ -4410,8 +4808,8 @@
     if (headings.length < 1) {
       tab.hidden = true;
       // If outline was the active tab, fall back to threads.
-      if (localStorage.getItem(SIDEBAR_TAB_KEY) === 'outline') {
-        try { localStorage.setItem(SIDEBAR_TAB_KEY, 'threads'); } catch (_) {}
+      if (settings.getItem(SIDEBAR_TAB_KEY) === 'outline') {
+        try { settings.setItem(SIDEBAR_TAB_KEY, 'threads'); } catch (_) {}
       }
       return;
     }
@@ -4421,7 +4819,7 @@
     // need a flat list `[{line, path}, ...]` of HEADs only (one per thread).
     const seenThreads = new Set();
     const threadHeads = [];
-    const unresolvedOnly = localStorage.getItem(SIDEBAR_FILTER_KEY) === '1';
+    const unresolvedOnly = settings.getItem(SIDEBAR_FILTER_KEY) === '1';
     for (const c of (existingComments || [])) {
       if (seenThreads.has(c.threadId)) continue;
       seenThreads.add(c.threadId);
@@ -4712,7 +5110,7 @@
     sidebar.querySelectorAll('.grdc-sidebar-pane').forEach(p => {
       p.hidden = p.dataset.grdcPane !== target;
     });
-    try { localStorage.setItem(SIDEBAR_TAB_KEY, target); } catch (_) {}
+    try { settings.setItem(SIDEBAR_TAB_KEY, target); } catch (_) {}
   }
 
   function foldOutlineAtLevel(level) {
@@ -5307,8 +5705,8 @@
       // the header layout would still shift between "only Threads" and
       // "both clusters" depending on the PR's contents.
       if (headerCluster) headerCluster.hidden = false;
-      if (localStorage.getItem(SIDEBAR_TAB_KEY) === 'changes') {
-        try { localStorage.setItem(SIDEBAR_TAB_KEY, 'threads'); } catch (_) {}
+      if (settings.getItem(SIDEBAR_TAB_KEY) === 'changes') {
+        try { settings.setItem(SIDEBAR_TAB_KEY, 'threads'); } catch (_) {}
       }
       list.innerHTML = '';
       return;
@@ -5320,6 +5718,7 @@
     // without re-walking the DOM. Live DOM references — if a MutationObserver
     // rebuild swaps these nodes, the next `buildChangesPane` will refresh.
     sidebar._grdcChangeBlocks = blocks;
+    sidebar._grdcWholeFileBlocks = wholeFileBlocks;
     // Snap the saved index inside the new range.
     if (changesCurrentIdx >= blocks.length) changesCurrentIdx = blocks.length - 1;
     if (changesCurrentIdx < 0) changesCurrentIdx = 0;
@@ -5368,6 +5767,7 @@
         `;
         card.addEventListener('click', () => {
           changesCurrentIdx = idx;
+          if (listening) { listenFrom(idx); return; }
           // Tell the Outline IO to stand down while the smooth-scroll
           // animation runs — otherwise it'd race us and yank the
           // selection back to the previous file (especially bad here
@@ -5431,6 +5831,7 @@
       `;
       card.addEventListener('click', () => {
         changesCurrentIdx = idx;
+        if (listening) { listenFrom(idx); return; }
         scrollToChange(block);
         updateChangesCount(sidebar);
       });
@@ -5455,6 +5856,7 @@
     const blocks = sidebar._grdcChangeBlocks || [];
     if (blocks.length === 0) return;
     changesCurrentIdx = nextChangeIndex(changesCurrentIdx, delta, blocks.length);
+    if (listening) { listenFrom(changesCurrentIdx); return; }
     scrollToChange(blocks[changesCurrentIdx]);
     updateChangesCount(sidebar);
     // Keep the active card visible in the Changes list (mirrors sidebarJump).
@@ -5463,6 +5865,245 @@
       revealSidebarCard(cards[changesCurrentIdx]);
     }
   }
+
+  // ── Listen to the changes (read aloud) ────────────────────────────────────
+  // Walks the Changes list in order: speaks each change with the browser's
+  // speechSynthesis, then moves to the next. ‹ / › and card clicks jump while
+  // listening. What to say comes from src/lib/readAloud.js.
+
+  function setupListenControls(sidebar) {
+    const button = sidebar.querySelector('.grdc-sidebar-listen');
+    if (!speech || typeof SpeechSynthesisUtterance === 'undefined') {
+      button.hidden = true;
+      sidebar.querySelectorAll('.grdc-listen-option').forEach((el) => { el.hidden = true; });
+      return;
+    }
+    button.addEventListener('click', () => (listening ? stopListening() : listenFrom(changesCurrentIdx)));
+    const enabled = sidebar.querySelector('.grdc-listen-enabled');
+    enabled.addEventListener('change', (event) => {
+      try { settings.setItem(LISTEN_ENABLED_KEY, event.target.checked ? '1' : '0'); } catch (_) {}
+      if (!event.target.checked) {
+        stopListening();
+        listenError = '';
+        updateListenButton();
+      }
+      syncViewOptions(sidebar);
+    });
+    const rate = sidebar.querySelector('.grdc-listen-rate');
+    try { rate.value = settings.getItem(LISTEN_RATE_KEY) || '1'; } catch (_) { rate.value = '1'; }
+    if (!rate.value) rate.value = '1';
+    rate.addEventListener('change', () => { try { settings.setItem(LISTEN_RATE_KEY, rate.value); } catch (_) {} });
+    const voice = sidebar.querySelector('.grdc-listen-voice');
+    const online = sidebar.querySelector('.grdc-listen-online');
+    const fillVoices = () => {
+      let saved = '';
+      try { saved = settings.getItem(LISTEN_VOICE_KEY) || ''; } catch (_) {}
+      const online = allowOnlineVoices();
+      const voices = availableVoices(speech.getVoices(), navigator.language, online);
+      voice.innerHTML = '<option value="">Default</option>' + voices.map((v) =>
+        `<option value="${escapeHtml(v.name)}">${escapeHtml(v.name.replace(/^Microsoft\s+/, ''))} (${escapeHtml(v.lang)})${v.localService === true ? '' : ' \u2014 online'}</option>`).join('');
+      voice.value = voices.some((v) => v.name === saved) ? saved : '';
+      // Without an allowed voice there is nothing to play: left unset, the browser could fall back to a network one.
+      button.disabled = !voices.length;
+      updateListenButton();
+    };
+    fillVoices();
+    speech.addEventListener('voiceschanged', fillVoices);
+    voice.addEventListener('change', () => { try { settings.setItem(LISTEN_VOICE_KEY, voice.value); } catch (_) {} });
+    online.addEventListener('change', (event) => {
+      try { settings.setItem(LISTEN_ONLINE_KEY, event.target.checked ? '1' : '0'); } catch (_) {}
+      // Turning online voices off must not let an online voice keep reading.
+      if (!event.target.checked) stopListening();
+      fillVoices();
+      syncViewOptions(sidebar);
+    });
+    settings.subscribe((event) => {
+      if (event.key === LISTEN_ENABLED_KEY) {
+        enabled.checked = event.newValue === '1';
+        if (!enabled.checked) {
+          stopListening();
+          listenError = '';
+          updateListenButton();
+        }
+        syncViewOptions(sidebar);
+      } else if (event.key === LISTEN_ONLINE_KEY) {
+        online.checked = event.newValue === '1';
+        if (!online.checked) stopListening();
+        fillVoices();
+        syncViewOptions(sidebar);
+      } else if (event.key === LISTEN_RATE_KEY) {
+        rate.value = event.newValue || '1';
+      } else if (event.key === LISTEN_VOICE_KEY) {
+        fillVoices();
+      }
+    });
+  }
+
+  function allowOnlineVoices() {
+    try { return settings.getItem(LISTEN_ONLINE_KEY) === '1'; } catch (_) { return false; }
+  }
+
+  function updateListenButton() {
+    const button = document.querySelector('.grdc-sidebar-listen');
+    if (!button) return;
+    const status = document.querySelector('.grdc-listen-status');
+    if (status) status.textContent = listenError;
+    button.setAttribute('aria-pressed', String(listening));
+    button.setAttribute('aria-label', listening ? 'Stop listening' : 'Listen to the changes');
+    button.classList.toggle('grdc-listen-error', !listening && !!listenError);
+    if (button.disabled) {
+      button.title = 'No on-device voice is installed. To use a voice from a speech provider, turn on Allow online voices in View options.';
+    } else if (listening) {
+      button.title = listenFollow
+        ? 'Stop listening'
+        : 'Stop listening \u2014 the page no longer follows the reading because you scrolled; use \u25c0 \u25b6 or click a change to jump back';
+    } else {
+      button.title = listenError || 'Listen to the changes \u2014 reads each change aloud, then the next';
+    }
+  }
+
+  function setListenBlock(block) {
+    if (listenBlock) listenBlock.classList.remove('grdc-listen-active');
+    listenBlock = block || null;
+    if (listenBlock) listenBlock.classList.add('grdc-listen-active');
+  }
+
+  function stopListening() {
+    listenGen++;
+    if (!listening && !listenBlock) return;
+    listening = false;
+    listenSentence = null;
+    if (speech) speech.cancel();
+    highlightSentence(null);
+    setListenBlock(null);
+    updateListenButton();
+  }
+
+  // Start reading change `idx` at sentence `startAt` (negative counts from the end).
+  // `auto` marks the automatic move to the next change, which only scrolls while the
+  // page is following the reading; every other call is an explicit jump and follows again.
+  function listenFrom(idx, startAt, auto) {
+    const sidebar = document.querySelector('.grdc-sidebar');
+    const blocks = (sidebar && sidebar._grdcChangeBlocks) || [];
+    if (!speech || idx < 0 || idx >= blocks.length) { stopListening(); return; }
+    const my = ++listenGen;
+    const block = blocks[idx];
+    listening = true;
+    listenError = '';
+    const resumeFollow = !auto && !listenFollow;
+    if (!auto) listenFollow = true;
+    changesCurrentIdx = idx;
+    if (block !== listenBlock) {
+      setListenBlock(block);
+      if (listenFollow) scrollToChange(block);
+      updateChangesCount(sidebar);
+      const card = sidebar.querySelectorAll('.grdc-sidebar-changes-list .grdc-sidebar-card')[idx];
+      if (card) revealSidebarCard(card);
+    } else if (resumeFollow) {
+      scrollToChange(block);
+    }
+    updateListenButton();
+
+    const whole = sidebar._grdcWholeFileBlocks && sidebar._grdcWholeFileBlocks.get(block);
+    const sentences = whole
+      ? fileSpeech(block, whole.changeType, (whole.path || '').split('/').pop())
+      : changeSpeech(block, { includeRemoved: !hideRemovedContent });
+    // Where each sentence sits in the block, for the highlight (null when not found on screen).
+    const ranges = [];
+    let from = 0;
+    sentences.forEach((sentence) => {
+      const found = sentenceRange(block, sentence, from);
+      ranges.push(found && found.range);
+      if (found) from = found.end;
+    });
+    const first = Math.max(0, Math.min(sentences.length - 1,
+      Number.isInteger(startAt) ? (startAt < 0 ? sentences.length + startAt : startAt) : 0));
+    const speakSentence = (k) => {
+      if (my !== listenGen) return;
+      listenSentence = { idx, k, count: sentences.length };
+      highlightSentence(ranges[k]);
+      if (k >= sentences.length) {
+        // The list may have been rebuilt meanwhile; continue after this block's current position.
+        setTimeout(() => {
+          if (my !== listenGen) return;
+          const now = (sidebar._grdcChangeBlocks || []).indexOf(block);
+          listenFrom((now >= 0 ? now : idx) + 1, 0, true);
+        }, 400);
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(sentences[k]);
+      utterance.rate = Number(sidebar.querySelector('.grdc-listen-rate').value) || 1;
+      // Always set an allowed voice: left unset, the browser may pick a network voice.
+      const voice = pickVoice(speech.getVoices(), sidebar.querySelector('.grdc-listen-voice').value, navigator.language, allowOnlineVoices());
+      if (!voice) { stopListening(); return; }
+      utterance.voice = voice; utterance.lang = voice.lang;
+      utterance.onend = () => speakSentence(k + 1);
+      utterance.onerror = (e) => {
+        if (my !== listenGen) return;
+        // Stop rather than skip, so no text goes unread without the reader knowing.
+        console.warn('[GRDC] Listening stopped: speech error', e.error);
+        stopListening();
+        listenError = `Listening stopped: the voice could not read a sentence (${e.error || 'speech error'}). Press play to try again.`;
+        updateListenButton();
+      };
+      speech.speak(utterance);
+    };
+    // Chrome drops an utterance queued right after cancel(); give it a moment.
+    if (speech.speaking || speech.pending) { speech.cancel(); setTimeout(() => speakSentence(first), 80); }
+    else speakSentence(first);
+  }
+
+  // The sentence being spoken, via the CSS Custom Highlight API (no DOM changes,
+  // so GitHub's rendered Markdown is untouched). Browsers without it keep the block outline.
+  function highlightSentence(range) {
+    if (typeof CSS === 'undefined' || !CSS.highlights || typeof Highlight === 'undefined') return;
+    if (range) CSS.highlights.set('grdc-listen-sentence', new Highlight(range));
+    else CSS.highlights.delete('grdc-listen-sentence');
+  }
+
+  // ← / → while listening: previous / next sentence, crossing into the neighbouring change.
+  function listenStep(dir) {
+    if (!listening || !listenSentence) return;
+    const sidebar = document.querySelector('.grdc-sidebar');
+    const total = ((sidebar && sidebar._grdcChangeBlocks) || []).length;
+    const target = sentenceStep(listenSentence, dir, total);
+    if (target) listenFrom(target.idx, target.k);
+    else stopListening();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (!listening || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    e.preventDefault();
+    e.stopPropagation();
+    listenStep(e.key === 'ArrowRight' ? 1 : -1);
+  }, true);
+
+  if (typeof window !== 'undefined') window.addEventListener('pagehide', () => stopListening());
+
+  // The reader scrolling the page themselves (wheel, touch, scrollbar, scroll keys) stops the
+  // reading from pulling the page back when it moves to the next change. Scrolling inside our
+  // sidebar does not count.
+  const PAGE_SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+  function pauseListenFollow(e) {
+    if (!listening || !listenFollow) return;
+    const t = e.target;
+    if (t && t.closest && t.closest('.grdc-sidebar')) return;
+    if (e.type === 'keydown') {
+      if (!PAGE_SCROLL_KEYS.has(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName))) return;
+    }
+    // A press on the page's own scrollbar targets the root element.
+    if (e.type === 'mousedown' && t !== document.documentElement) return;
+    listenFollow = false;
+    // Also end any scroll correction still settling on the change being read.
+    pageNavigationSequence++;
+    updateListenButton();
+  }
+  ['wheel', 'touchmove', 'mousedown', 'keydown'].forEach((type) =>
+    document.addEventListener(type, pauseListenFollow, { capture: true, passive: true }));
 
   function scrollToChange(blockEl) {
     if (!blockEl) return;
@@ -5549,9 +6190,10 @@
       const sidebar = document.querySelector('.grdc-sidebar');
       if (!sidebar) return;
       e.preventDefault();
+      showReleaseNotes(sidebar, false);
       if (sidebar.classList.contains('grdc-sidebar-collapsed')) {
         sidebar.classList.remove('grdc-sidebar-collapsed');
-        try { localStorage.setItem(SIDEBAR_COLLAPSE_KEY, '0'); } catch (_) {}
+        try { settings.setItem(SIDEBAR_COLLAPSE_KEY, '0'); } catch (_) {}
       }
       const target = e.key === '1' ? 'changes'
         : e.key === '2' ? 'threads'
@@ -5868,6 +6510,29 @@
   // ── Observe DOM Changes (GitHub uses SPA navigation) ───────────────────────
 
   let reinitTimer = null;
+  function waitForScrollToSettle() {
+    return new Promise((resolve) => {
+      let frame = 0;
+      let lastY = window.scrollY;
+      let stableSince = performance.now();
+      const finish = () => {
+        clearTimeout(timeout);
+        cancelAnimationFrame(frame);
+        resolve();
+      };
+      const timeout = setTimeout(finish, 2000);
+      function check(now) {
+        if (Math.abs(window.scrollY - lastY) > 0.5) {
+          lastY = window.scrollY;
+          stableSince = now;
+        }
+        if (now - stableSince >= 150) return finish();
+        frame = requestAnimationFrame(check);
+      }
+      frame = requestAnimationFrame(check);
+    });
+  }
+
   function scheduleReinit() {
     if (reinitTimer) return;
     // Capture scroll position BEFORE the 500ms debounce window. GitHub's own
@@ -5882,13 +6547,23 @@
     // intentionally land at top, so this restore only fires for
     // mutation-driven re-inits.
     const savedScrollY = window.scrollY;
+    const selectionAtSchedule = fileSelectionGeneration;
     reinitTimer = setTimeout(async () => {
+      // Do not interrupt a newer navigation or an in-progress scroll with
+      // a stale position captured before the debounce.
+      const skipRestore = selectionAtSchedule !== fileSelectionGeneration ||
+        Math.abs(window.scrollY - savedScrollY) > 1;
+      if (skipRestore) await waitForScrollToSettle();
       reinitTimer = null;
+      const selectionBeforeInit = fileSelectionGeneration;
       await init();
+      if (skipRestore || selectionBeforeInit !== fileSelectionGeneration) return;
       // Restore after the next paint so layout has settled. Use both
       // `requestAnimationFrame` and a microtask fallback in case the page is
       // backgrounded (rAF doesn't fire for hidden tabs).
-      const restore = () => window.scrollTo(0, savedScrollY);
+      const restore = () => {
+        if (selectionBeforeInit === fileSelectionGeneration) window.scrollTo(0, savedScrollY);
+      };
       requestAnimationFrame(restore);
       Promise.resolve().then(restore);
     }, 500);
@@ -5980,8 +6655,42 @@
       if (!path) return;
 
       console.log(`[GRDC] File-tree click → ${path}`);
+      fileSelectionGeneration++;
       jumpSidebarListsToFile(sidebar, path);
+      const generation = ++autoRenderGeneration;
+      if (settings.getItem(AUTO_RENDER_KEY) === '1' && isMarkdownPath(path) &&
+          !manuallySelectedSourcePaths.has(path) && !activeRenderSweep) {
+        autoRenderSelectedFile(path, generation).catch((error) => {
+          console.error('[GRDC] Could not render selected Markdown file:', error);
+        });
+      }
     }, { capture: true });
+  }
+
+  async function autoRenderSelectedFile(path, generation) {
+    const deadline = Date.now() + 5000;
+    const startPath = window.location.pathname;
+    let activated = false;
+    while (Date.now() < deadline && generation === autoRenderGeneration &&
+           window.location.pathname === startPath) {
+      const container = findFileContainers().find((file) => getContainerPath(file) === path);
+      if (container) {
+        if (container.querySelector('.prose-diff')) {
+          if (activated) scheduleReinit();
+          return;
+        }
+        const toggle = !activated && findRichDiffToggleIn(container);
+        if (toggle) {
+          autoRenderClick = true;
+          try { toggle.click(); } finally { autoRenderClick = false; }
+          activated = true;
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    if (generation === autoRenderGeneration && window.location.pathname === startPath) {
+      console.warn(`[GRDC] Timed out rendering selected Markdown file: ${path}`);
+    }
   }
 
   // Extract a PR file path from a clicked file-tree anchor / row wrapper.
@@ -5998,9 +6707,9 @@
       if (!href) return '';
       const hashIdx = href.indexOf('#diff-');
       if (hashIdx < 0) return '';
-      const hash = href.slice(hashIdx + 1);
+      const hash = href.slice(hashIdx + 1).split(/[?#]/)[0];
       const container = document.getElementById(hash);
-      if (!container) return '';
+      if (!container) return pathDigestMap.get(hash.slice('diff-'.length)) || '';
       try { return getFilePath(container) || ''; } catch (_) { return ''; }
     };
     let path = tryHrefResolve(el);
@@ -6096,13 +6805,17 @@
     console.log(`[GRDC] URL changed → ${path}, running init()`);
     init();
   }
-  window.addEventListener('popstate', maybeInit);
-  setInterval(maybeInit, 400);
+  // Saved settings must be loaded before the sidebar is built; otherwise it
+  // would first appear in its default position and then jump.
+  settings.ready.then(() => {
+    window.addEventListener('popstate', maybeInit);
+    setInterval(maybeInit, 400);
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => { maybeInit(); observe(); });
-  } else {
-    maybeInit();
-    observe();
-  }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", () => { maybeInit(); observe(); });
+    } else {
+      maybeInit();
+      observe();
+    }
+  });
 })();

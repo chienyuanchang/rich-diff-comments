@@ -33,7 +33,7 @@
 
   console.log(`${LOG} ${RUNTIME_REVISION} loaded on ${window.location.pathname}${window.location.search}`);
 
-  const ctx = adapter.parsePRUrl(window.location.pathname);
+  const ctx = adapter.parsePRUrl(window.location.pathname, window.location.hostname);
   if (!ctx) {
     console.log(`${LOG} not a PR page (path=${window.location.pathname}), skipping init`);
     return;
@@ -1058,6 +1058,7 @@
    * @param {(content: string) => Promise<void>} opts.onSubmit
    *     Called with the trimmed textarea content when submit is clicked.
    *     Throw to surface an error next to the actions row.
+   * @param {{label: string, onSubmit: (content: string, editor: HTMLElement) => Promise<void>}} [opts.secondarySubmit]
    * @param {(editor: HTMLElement) => void} [opts.onCancel]
    *     Defaults to `editor.remove()`.
    */
@@ -1074,6 +1075,9 @@
       '<div class="adrc-editor-preview" style="display:none"></div>',
       '<div class="adrc-editor-actions">',
       '  <button type="button" class="adrc-editor-cancel">Cancel</button>',
+      opts.secondarySubmit
+        ? `  <button type="button" class="adrc-editor-secondary">${escapeHtml(opts.secondarySubmit.label)}</button>`
+        : '',
       `  <button type="button" class="adrc-editor-submit">${escapeHtml(opts.submitLabel)}</button>`,
       '</div>'
     ].join('\n');
@@ -1087,6 +1091,7 @@
     attachMentionsTo(textarea, editor);
 
     const submitBtn = editor.querySelector('.adrc-editor-submit');
+    const secondaryBtn = editor.querySelector('.adrc-editor-secondary');
     const cancelBtn = editor.querySelector('.adrc-editor-cancel');
 
     cancelBtn.addEventListener('click', () => {
@@ -1104,28 +1109,36 @@
       }
     });
 
-    submitBtn.addEventListener('click', async () => {
+    async function submitWith(button, onSubmit) {
       const visibleContent = textarea.value.trim();
       const content = encodeEditorMentions(visibleContent, editor).trim();
       if (!content) { textarea.focus(); return; }
       const oldError = editor.querySelector('.adrc-editor-error');
       if (oldError) oldError.remove();
-      const originalLabel = submitBtn.textContent;
+      const originalLabel = button.textContent;
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Posting…';
+      if (secondaryBtn) secondaryBtn.disabled = cancelBtn.disabled = true;
+      button.textContent = 'Posting…';
       try {
-        await opts.onSubmit(content, editor);
+        await onSubmit(content, editor);
       } catch (err) {
         console.error(`${LOG} editor submit failed:`, err);
         const actions = editor.querySelector('.adrc-editor-actions');
         const errNode = document.createElement('span');
         errNode.className = 'adrc-editor-error';
+        errNode.setAttribute('role', 'alert');
         errNode.textContent = String(err.message || err).slice(0, 200);
         actions.insertBefore(errNode, actions.firstChild);
         submitBtn.disabled = false;
-        submitBtn.textContent = originalLabel;
+        if (secondaryBtn) secondaryBtn.disabled = cancelBtn.disabled = false;
+        button.textContent = originalLabel;
       }
-    });
+    }
+
+    submitBtn.addEventListener('click', () => submitWith(submitBtn, opts.onSubmit));
+    if (secondaryBtn) {
+      secondaryBtn.addEventListener('click', () => submitWith(secondaryBtn, opts.secondarySubmit.onSubmit));
+    }
 
     return { editor, textarea, submitBtn, cancelBtn };
   }
@@ -1430,15 +1443,40 @@
       return;
     }
 
+    const statusButton = panel.querySelector('.adrc-thread-toggle-status');
+    async function submitReply(content, replyEditor, resolveAfter) {
+      if (resolveAfter && statusButton.disabled) {
+        throw new Error('Wait for the thread status update to finish before replying and resolving.');
+      }
+      if (resolveAfter) statusButton.disabled = true;
+      try {
+        await adapter.resolveIds(ctx);
+        await adapter.reply(ctx, thread.id, content);
+        console.log(`${LOG} reply posted on thread ${thread.id}`);
+        if (resolveAfter) {
+          try {
+            await adapter.setThreadStatus(ctx, thread.id, 2);
+          } catch (err) {
+            console.error(`${LOG} setThreadStatus failed after replying:`, err);
+            showErrorToast('Reply posted, but the thread could not be resolved. Use Resolve to try again.');
+          }
+        }
+        // The reply is already posted; a later failure must not make it submittable again.
+        replyEditor.remove();
+        await refreshThreadBadges({ forceInventory: true });
+      } finally {
+        if (resolveAfter) statusButton.disabled = false;
+      }
+    }
+
     const { editor, textarea } = createEditor({
       submitLabel: 'Reply',
       placeholder: 'Reply (Markdown supported). Ctrl+Enter to submit.',
       minRows: 2,
-      onSubmit: async (content) => {
-        await adapter.resolveIds(ctx);
-        await adapter.reply(ctx, thread.id, content);
-        console.log(`${LOG} reply posted on thread ${thread.id}`);
-        await refreshThreadBadges({ forceInventory: true });
+      onSubmit: (content, replyEditor) => submitReply(content, replyEditor, false),
+      secondarySubmit: thread.status === 'fixed' ? undefined : {
+        label: 'Reply and resolve',
+        onSubmit: (content, replyEditor) => submitReply(content, replyEditor, true)
       }
     });
     editor.classList.add('adrc-reply-editor');
@@ -1866,7 +1904,6 @@
            cl.contains('adrc-code-line-thread-marker') ||
           cl.contains('adrc-collapse-toggle') ||
           cl.contains('adrc-sidebar') ||
-          cl.contains('adrc-sidebar-launcher') ||
           cl.contains('adrc-toast');
   }
 
@@ -1998,6 +2035,7 @@
   function showErrorToast(message) {
     const toast = document.createElement('div');
     toast.className = 'adrc-toast adrc-toast-error';
+    toast.setAttribute('role', 'alert');
     toast.textContent = String(message || 'Something went wrong.').slice(0, 240);
     document.body.appendChild(toast);
     // Auto-dismiss with a short fade out.
@@ -2022,15 +2060,15 @@
   const PR_SESSION_CATALOG_CACHE_KEY = 'adrc-pr-session-catalog-v4';
   const PENDING_NAVIGATION_TTL_MS = 90000;
   const PR_SESSION_CATALOG_CACHE_MAX_CHARS = 1500000;
-  const SIDEBAR_MIN_WIDTH = 520;
+  const SIDEBAR_MIN_WIDTH = 480;             // Match the native resize minimum in styles.css.
   const SIDEBAR_MIN_HEIGHT = 180;
   const SIDEBAR_DEFAULT_WIDTH = 520;
+  const SIDEBAR_DEFAULT_TOP = 5;
   const SIDEBAR_DEFAULT_HEIGHT = 480;
   const OUTLINE_STICKY_OFFSET = 100;         // px above heading during scroll-to
   const OUTLINE_ACTIVE_OFFSET = 140;         // px below viewport top where the "reading line" sits
 
   let sidebarPanel = null;
-  let sidebarLauncher = null;
   let sidebarState = null;
   let sidebarThreadItems = [];
   let sidebarThreadsLoadPromise = null;
@@ -2119,7 +2157,6 @@
   function outlineIsVisible() {
     return !!sidebarPanel &&
       !!sidebarPanel.querySelector('.adrc-outline-body') &&
-      !sidebarPanel.classList.contains('adrc-sidebar-hidden') &&
       !sidebarPanel.classList.contains('adrc-sidebar-collapsed') &&
       sidebarState && sidebarState.tab === 'outline';
   }
@@ -2131,7 +2168,7 @@
       tab: 'changes',
       unresolvedOnly: false,
       left: null,
-      top: 80,
+      top: SIDEBAR_DEFAULT_TOP,
       width: SIDEBAR_DEFAULT_WIDTH,
       height: SIDEBAR_DEFAULT_HEIGHT
     };
@@ -2143,6 +2180,10 @@
       const raw = localStorage.getItem(SIDEBAR_STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : {};
       const next = Object.assign(defaults, parsed || {});
+      // Full dismissal was removed in v1.5.0; a previously hidden sidebar
+      // comes back collapsed instead of staying unreachable.
+      if (next.visible === false) next.collapsed = true;
+      next.visible = true;
       if (next.tab !== 'changes' && next.tab !== 'threads' && next.tab !== 'outline') {
         next.tab = 'changes';
       }
@@ -2335,14 +2376,15 @@
 
   function applySidebarGeometry() {
     if (!sidebarPanel || !sidebarState) return;
+    persistExpandedSidebarSize();
     const width = Number(sidebarState.width) || SIDEBAR_DEFAULT_WIDTH;
     const height = Number(sidebarState.height) || SIDEBAR_DEFAULT_HEIGHT;
     const desiredLeft = sidebarState.left != null && Number.isFinite(Number(sidebarState.left))
       ? Number(sidebarState.left)
-      : window.innerWidth - width - 16;
+      : Math.max(0, (window.innerWidth - width) / 2);
     const desiredTop = sidebarState.top != null && Number.isFinite(Number(sidebarState.top))
       ? Number(sidebarState.top)
-      : 80;
+      : SIDEBAR_DEFAULT_TOP;
     const pos = clampSidebarPosition(desiredLeft, desiredTop, width);
     sidebarPanel.style.right = 'auto';
     sidebarPanel.style.left = pos.left + 'px';
@@ -2353,10 +2395,9 @@
 
   function applySidebarState() {
     if (!sidebarPanel || !sidebarState) return;
-    sidebarPanel.classList.toggle('adrc-sidebar-hidden', sidebarState.visible === false);
-    sidebarPanel.classList.toggle('adrc-sidebar-collapsed', sidebarState.collapsed === true);
-    if (sidebarLauncher) sidebarLauncher.hidden = sidebarState.visible !== false;
+    // Capture a pending native resize before switching to the collapsed layout.
     applySidebarGeometry();
+    sidebarPanel.classList.toggle('adrc-sidebar-collapsed', sidebarState.collapsed === true);
 
     const collapse = sidebarPanel.querySelector('.adrc-sidebar-collapse');
     if (collapse) {
@@ -2368,15 +2409,13 @@
     updateSidebarFilterUI();
     updateSidebarNavigation();
 
-    if (sidebarState.visible !== false) attachOutlineScrollListener();
-    else detachOutlineScrollListener();
+    attachOutlineScrollListener();
     applySidebarRouteVisibility();
   }
 
   function applySidebarRouteVisibility() {
     const hidden = !isAdoFilesRoute();
     if (sidebarPanel) sidebarPanel.classList.toggle('adrc-sidebar-route-hidden', hidden);
-    if (sidebarLauncher) sidebarLauncher.classList.toggle('adrc-sidebar-route-hidden', hidden);
   }
 
   const SIDEBAR_DIFF_NAV_SVG = [
@@ -2430,7 +2469,16 @@
     const activePath = currentFilePath();
     const targetPath = firstRenderableMarkdownPath();
     const pending = readPendingThreadJump() || readPendingChangeJump() || readPendingOutlineJump();
-    if (pending?.requirePreview && !previewVisible) {
+    const openingPreview = !previewVisible && pending?.requirePreview === true;
+    const preparingPreview = previewVisible &&
+      (currentPreviewInitStatus === 'idle' || currentPreviewInitStatus === 'loading');
+    const loadingCatalogs = sidebarChangesStatus === 'idle' || sidebarChangesStatus === 'loading' ||
+      sidebarThreadsStatus === 'idle' || sidebarThreadsStatus === 'loading';
+    sidebarPanel.querySelector('.adrc-sidebar-loading-hint')?.classList.toggle(
+      'adrc-sidebar-loading-hint-visible', openingPreview || preparingPreview || loadingCatalogs
+    );
+
+    if (openingPreview) {
       setup.hidden = false;
       message.textContent = `Switching ${pending.path} to Markdown Preview…`;
       button.textContent = 'Opening Preview…';
@@ -2446,7 +2494,7 @@
     setup.hidden = false;
     button.disabled = false;
     button.dataset.action = 'open';
-    if (previewVisible && (currentPreviewInitStatus === 'idle' || currentPreviewInitStatus === 'loading')) {
+    if (preparingPreview) {
       message.textContent = `Preparing Markdown review for ${activePath || 'the selected file'}…`;
       button.textContent = 'Preparing…';
       button.disabled = true;
@@ -2510,8 +2558,7 @@
     });
   }
 
-  function showOutlineAndEnsurePreview() {
-    showSidebar('outline');
+  function ensureOutlinePreview() {
     const targetPath = firstRenderableMarkdownPath();
     if (!targetPath || hasVisibleMarkdownPreview()) return;
     savePendingOutlineJump({ path: targetPath, key: null });
@@ -2564,7 +2611,6 @@
       '  <button type="button" class="adrc-sidebar-icon adrc-sidebar-filter" aria-pressed="false" title="Show unresolved threads only">',
       '    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12l-4.5 5v4l-3 1V8L2 3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
       '  </button>',
-      '  <button type="button" class="adrc-sidebar-icon adrc-sidebar-hide" aria-label="Hide sidebar" title="Hide sidebar">\u00d7</button>',
       '</div>',
       '<div class="adrc-sidebar-tabs" role="tablist">',
       '    <button type="button" class="adrc-sidebar-tab" data-tab="changes" role="tab">Changes <span class="adrc-sidebar-tab-count" data-count="changes">0</span></button>',
@@ -2597,24 +2643,17 @@
     ].join('\n');
     document.body.appendChild(panel);
 
-    const launcher = document.createElement('button');
-    launcher.type = 'button';
-    launcher.className = 'adrc-sidebar-launcher';
-    launcher.title = 'Show review sidebar';
-    launcher.setAttribute('aria-label', 'Show review sidebar');
-    launcher.textContent = '\u2630';
-    document.body.appendChild(launcher);
-
     sidebarPanel = panel;
-    sidebarLauncher = launcher;
     outlinePanel = panel;
 
     panel.querySelector('.adrc-sidebar-collapse').addEventListener('click', () => {
       saveSidebarState({ collapsed: !sidebarState.collapsed });
       applySidebarState();
     });
-    panel.querySelector('.adrc-sidebar-outline-shortcut').addEventListener('click', showOutlineAndEnsurePreview);
-    panel.querySelector('.adrc-sidebar-hide').addEventListener('click', hideSidebar);
+    panel.querySelector('.adrc-sidebar-outline-shortcut').addEventListener('click', () => {
+      setSidebarTab('outline');
+      ensureOutlinePreview();
+    });
     panel.querySelector('.adrc-sidebar-filter').addEventListener('click', () => {
       saveSidebarState({ unresolvedOnly: !sidebarState.unresolvedOnly, tab: 'threads' });
       updateSidebarFilterUI();
@@ -2638,7 +2677,6 @@
       button.addEventListener('click', () => foldOutlineAtLevel(parseInt(button.dataset.level, 10)));
     });
     panel.querySelector('.adrc-outline-expand-all').addEventListener('click', expandAllOutlineSections);
-    launcher.addEventListener('click', () => showSidebar('threads'));
 
     wireSidebarDrag(panel);
     wireSidebarResize(panel);
@@ -2687,21 +2725,29 @@
     });
   }
 
+  function persistExpandedSidebarSize() {
+    if (!sidebarState || !sidebarPanel || sidebarPanel.classList.contains('adrc-sidebar-collapsed')) return;
+    // Chromium can set inline sizes below the CSS minimum during a drag.
+    // Apply that floor, but don't save viewport-imposed limits as a user resize.
+    const inlineWidth = parseFloat(sidebarPanel.style.width);
+    const inlineHeight = parseFloat(sidebarPanel.style.height);
+    if (!Number.isFinite(inlineWidth) || !Number.isFinite(inlineHeight)) return;
+    const width = Math.max(inlineWidth, SIDEBAR_MIN_WIDTH);
+    const height = Math.max(inlineHeight, SIDEBAR_MIN_HEIGHT);
+    if (width !== sidebarState.width || height !== sidebarState.height) {
+      saveSidebarState({ width, height });
+    }
+  }
+
   function wireSidebarResize(panel) {
     if (typeof ResizeObserver === 'undefined') return;
     try {
       sidebarResizeObserver = new ResizeObserver(() => {
-        if (!sidebarState || sidebarState.collapsed || sidebarState.visible === false) return;
+        if (!sidebarState || sidebarState.collapsed) return;
         clearTimeout(sidebarResizeTimer);
         sidebarResizeTimer = setTimeout(() => {
-          const rect = panel.getBoundingClientRect();
-          const GRDC = window.GRDC || {};
-          const size = typeof GRDC.clampSize === 'function'
-            ? GRDC.clampSize(rect.width, rect.height, SIDEBAR_MIN_WIDTH, SIDEBAR_MIN_HEIGHT)
-            : { width: rect.width, height: rect.height };
-          if (size.width && size.height) {
-            saveSidebarState({ width: size.width, height: size.height });
-          }
+          if (sidebarState?.collapsed) return;
+          persistExpandedSidebarSize();
           updateActiveOutline();
           updateActiveSidebarChange();
         }, 150);
@@ -2743,7 +2789,6 @@
   function showSidebar(tab) {
     buildSidebarPanel();
     saveSidebarState({
-      visible: true,
       collapsed: false,
       tab: tab === 'outline' || tab === 'threads' || tab === 'changes'
         ? tab
@@ -2752,9 +2797,9 @@
     applySidebarState();
   }
 
-  function hideSidebar() {
-    if (!sidebarPanel) return;
-    saveSidebarState({ visible: false });
+  function collapseSidebar() {
+    buildSidebarPanel();
+    saveSidebarState({ collapsed: true });
     applySidebarState();
   }
 
@@ -2771,16 +2816,6 @@
 
   function updateSidebarNavigation() {
     if (!sidebarPanel) return;
-
-    const loadingHint = sidebarPanel.querySelector('.adrc-sidebar-loading-hint');
-    if (loadingHint) {
-      const isLoading = sidebarChangesStatus === 'idle' || sidebarChangesStatus === 'loading' ||
-        sidebarThreadsStatus === 'idle' || sidebarThreadsStatus === 'loading';
-      loadingHint.classList.toggle(
-        'adrc-sidebar-loading-hint-visible',
-        sidebarState?.collapsed === true && isLoading
-      );
-    }
 
     const activePath = currentFilePath() || currentFilePathCached;
     const GRDC = window.GRDC || {};
@@ -2894,11 +2929,7 @@
 
   function toggleSidebarCollapsed() {
     buildSidebarPanel();
-    if (sidebarState.visible === false) {
-      saveSidebarState({ visible: true, collapsed: false });
-    } else {
-      saveSidebarState({ collapsed: !sidebarState.collapsed });
-    }
+    saveSidebarState({ collapsed: !sidebarState.collapsed });
     applySidebarState();
   }
 
@@ -2973,6 +3004,7 @@
       .filter(Boolean);
     renderThreadsSidebar();
     renderOutlineRows();
+    updateSidebarSetupState();
   }
 
   function loadSidebarThreadInventory(options) {
@@ -2984,6 +3016,7 @@
     if (sidebarThreadsLoadPromise) return sidebarThreadsLoadPromise;
     sidebarThreadsStatus = 'loading';
     renderThreadsSidebar();
+    updateSidebarSetupState();
     updateSidebarNavigation();
     const generation = ++sidebarThreadsLoadGeneration;
     const request = resolveIdsOnce()
@@ -3008,6 +3041,7 @@
           sidebarThreadsReady = false;
           sidebarThreadsStatus = 'error';
           renderThreadsSidebar();
+          updateSidebarSetupState();
           updateSidebarNavigation();
         }
         console.warn(`${LOG} sidebar thread inventory unavailable:`, err);
@@ -3156,7 +3190,7 @@
   }
 
   function updateActiveSidebarThread() {
-    if (!sidebarPanel || sidebarState?.visible === false) return;
+    if (!sidebarPanel) return;
     if (Date.now() < sidebarFollowSuppressedUntil) return;
     // The clicked/keyboard-selected thread remains authoritative until its
     // pending cross-file jump lands. A transient empty Preview must not clear it.
@@ -4817,6 +4851,7 @@
     if (prChangesPromise) return prChangesPromise;
     sidebarChangesStatus = 'loading';
     sidebarChangesError = '';
+    updateSidebarSetupState();
     const requestVersion = ++changesGeneration;
     const priorKey = readPendingChangeJump()?.key ||
       sidebarChangeStops[sidebarActiveChangeIndex]?.key ||
@@ -5205,7 +5240,7 @@
   }
 
   function updateActiveSidebarChange() {
-    if (!sidebarPanel || sidebarState?.visible === false || sidebarChangeStops.length === 0) return;
+    if (!sidebarPanel || sidebarChangeStops.length === 0) return;
     if (Date.now() < sidebarFollowSuppressedUntil) return;
     // Preserve the stable key selected before a cross-file remount. Scroll
     // tracking resumes after resumePendingChangeJump clears the pending state.
@@ -5603,11 +5638,12 @@
   }
 
   function showOutlinePanel() {
-    showOutlineAndEnsurePreview();
+    showSidebar('outline');
+    ensureOutlinePreview();
   }
 
   function hideOutlinePanel() {
-    hideSidebar();
+    collapseSidebar();
   }
 
   function toggleOutlinePanel() {
@@ -5921,7 +5957,7 @@
    * content-script closure for the new PR. Local sidebar preferences survive.
    */
   function reloadForChangedPr() {
-    const nextContext = adapter.parsePRUrl(window.location.pathname);
+    const nextContext = adapter.parsePRUrl(window.location.pathname, window.location.hostname);
     const nextIdentity = prPageIdentity(nextContext);
     if (!nextIdentity || nextIdentity === loadedPrIdentity) return false;
     if (prIdentityReloadStarted) return true;
@@ -5934,7 +5970,7 @@
       debounceTimer = null;
     }
     clearPrScopedSessionState();
-    document.querySelectorAll('.adrc-sidebar, .adrc-sidebar-launcher, .adrc-toast')
+    document.querySelectorAll('.adrc-sidebar, .adrc-toast')
       .forEach((element) => element.remove());
     console.log(`${LOG} pull request changed; reloading with a fresh context`, {
       from: loadedPrIdentity,
@@ -5946,12 +5982,13 @@
 
   restorePrSessionCatalogSnapshot();
   ensureFilesPageShell();
+  window.addEventListener('pagehide', persistExpandedSidebarSize);
 
   const mo = new MutationObserver((records) => {
     if (reloadForChangedPr()) return;
     const relevant = records.some((record) => {
       const target = record.target && record.target.nodeType === 1 ? record.target : null;
-      if (target && target.closest('.adrc-sidebar, .adrc-sidebar-launcher')) return false;
+      if (target && target.closest('.adrc-sidebar')) return false;
       const changed = [...record.addedNodes, ...record.removedNodes];
       if (changed.length === 0) return false;
       return changed.some((node) => {
@@ -6167,14 +6204,14 @@
     sidebar(action) {
       buildSidebarPanel();
       if (action === 'show') showSidebar();
-      else if (action === 'hide') hideSidebar();
+      else if (action === 'hide') collapseSidebar();
       else if (action === 'threads') showSidebar('threads');
       else if (action === 'outline') showSidebar('outline');
       else if (action === 'collapse') {
-        saveSidebarState({ visible: true, collapsed: true });
+        saveSidebarState({ collapsed: true });
         applySidebarState();
       } else if (action === 'expand') {
-        saveSidebarState({ visible: true, collapsed: false });
+        saveSidebarState({ collapsed: false });
         applySidebarState();
       } else if (action === 'filter') {
         saveSidebarState({ unresolvedOnly: !sidebarState.unresolvedOnly });

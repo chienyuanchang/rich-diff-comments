@@ -40,14 +40,28 @@
   /**
    * Parse a PR page URL into its structural pieces.
    * Handles both `dev.azure.com/{org}/{project}/_git/{repo}/pullrequest/{id}`
-   * (the current canonical URL) and legacy `{org}.visualstudio.com/...` PRs
-   * via the caller passing the right hostname.
+   * and `{org}.visualstudio.com/{project}/_git/{repo}/pullrequest/{id}`.
    *
    * @param {string} pathname  window.location.pathname
-   * @returns {{org, projectName, repoName, prId} | null}
+   * @param {string} [hostname]  window.location.hostname
+   * @returns {{org, projectName, repoName, prId, apiPathPrefix?: string} | null}
    */
-  function parsePRUrl(pathname) {
-    const m = /^\/([^/]+)\/([^/]+)\/_git\/([^/]+)\/pullrequest\/(\d+)/.exec(pathname || '');
+  function parsePRUrl(pathname, hostname) {
+    const legacy = /^([a-z0-9-]+)\.visualstudio\.com$/i.exec(hostname || '');
+    if (hostname && hostname !== 'dev.azure.com' && !legacy) return null;
+    const route = /^\/([^/]+)\/_git\/([^/]+)\/pullrequest\/(\d+)(?=[/?#]|$)/;
+    if (legacy) {
+      const m = route.exec(pathname || '');
+      return m ? {
+        org: legacy[1],
+        projectName: m[1],
+        repoName: m[2],
+        prId: Number(m[3]),
+        apiPathPrefix: ''
+      } : null;
+    }
+
+    const m = /^\/([^/]+)\/([^/]+)\/_git\/([^/]+)\/pullrequest\/(\d+)(?=[/?#]|$)/.exec(pathname || '');
     if (!m) return null;
     return {
       org: m[1],
@@ -55,6 +69,13 @@
       repoName: m[3],
       prId: parseInt(m[4], 10)
     };
+  }
+
+  // Keep the existing review APIs on the current origin for session cookies.
+  function apiPath(ctx, projectScoped = false) {
+    const prefix = ctx.apiPathPrefix ?? `/${ctx.org}`;
+    const project = projectScoped && (ctx.projectId || ctx.projectName);
+    return `${prefix}${project ? `/${project}` : ''}/_apis`;
   }
 
   // ── Context resolution ─────────────────────────────────────────────────
@@ -72,7 +93,7 @@
     if (!ctx || !ctx.org || !ctx.repoName) return ctx;
     if (ctx.repoId) return ctx; // already resolved
 
-    const url = `/${ctx.org}/_apis/git/repositories?api-version=${API_VERSION}`;
+    const url = `${apiPath(ctx)}/git/repositories?api-version=${API_VERSION}`;
     const resp = await fetchImpl(url, { credentials: 'same-origin' });
     if (!resp.ok) {
       throw new Error(`resolveIds: repos list returned ${resp.status}`);
@@ -91,23 +112,23 @@
   // ── URL builders (kept as pure helpers for testability) ────────────────
 
   function threadsUrl(ctx) {
-    return `/${ctx.org}/_apis/git/repositories/${ctx.repoId}/pullRequests/${ctx.prId}/threads?api-version=${API_VERSION}`;
+    return `${apiPath(ctx)}/git/repositories/${ctx.repoId}/pullRequests/${ctx.prId}/threads?api-version=${API_VERSION}`;
   }
 
   function threadUrl(ctx, threadId) {
-    return `/${ctx.org}/_apis/git/repositories/${ctx.repoId}/pullRequests/${ctx.prId}/threads/${threadId}?api-version=${API_VERSION}`;
+    return `${apiPath(ctx)}/git/repositories/${ctx.repoId}/pullRequests/${ctx.prId}/threads/${threadId}?api-version=${API_VERSION}`;
   }
 
   function commentsUrl(ctx, threadId) {
-    return `/${ctx.org}/_apis/git/repositories/${ctx.repoId}/pullRequests/${ctx.prId}/threads/${threadId}/comments?api-version=${API_VERSION}`;
+    return `${apiPath(ctx)}/git/repositories/${ctx.repoId}/pullRequests/${ctx.prId}/threads/${threadId}/comments?api-version=${API_VERSION}`;
   }
 
   function commentUrl(ctx, threadId, commentId) {
-    return `/${ctx.org}/_apis/git/repositories/${ctx.repoId}/pullRequests/${ctx.prId}/threads/${threadId}/comments/${commentId}?api-version=${API_VERSION}`;
+    return `${apiPath(ctx)}/git/repositories/${ctx.repoId}/pullRequests/${ctx.prId}/threads/${threadId}/comments/${commentId}?api-version=${API_VERSION}`;
   }
 
   function pullRequestUrl(ctx) {
-    return `/${ctx.org}/_apis/git/repositories/${ctx.repoId}/pullRequests/${ctx.prId}?api-version=${API_VERSION}`;
+    return `${apiPath(ctx)}/git/repositories/${ctx.repoId}/pullRequests/${ctx.prId}?api-version=${API_VERSION}`;
   }
 
   /**
@@ -116,9 +137,7 @@
    * documented route and the file-content endpoint already used below.
    */
   function iterationsUrl(ctx) {
-    const project = ctx.projectId || ctx.projectName || '';
-    const projectSegment = project ? `/${project}` : '';
-    return `/${ctx.org}${projectSegment}/_apis/git/repositories/${ctx.repoId}/pullRequests/${ctx.prId}/iterations?api-version=${API_VERSION}`;
+    return `${apiPath(ctx, true)}/git/repositories/${ctx.repoId}/pullRequests/${ctx.prId}/iterations?api-version=${API_VERSION}`;
   }
 
   /**
@@ -127,14 +146,12 @@
    * cumulative changed-file inventory reviewers expect for the whole PR.
    */
   function iterationChangesUrl(ctx, iterationId, opts) {
-    const project = ctx.projectId || ctx.projectName || '';
-    const projectSegment = project ? `/${project}` : '';
     const params = new URLSearchParams();
     params.set('$compareTo', String(opts && Number.isFinite(opts.compareTo) ? opts.compareTo : 0));
     params.set('$top', String(opts && Number.isFinite(opts.top) ? opts.top : 2000));
     params.set('$skip', String(opts && Number.isFinite(opts.skip) ? opts.skip : 0));
     params.set('api-version', API_VERSION);
-    return `/${ctx.org}${projectSegment}/_apis/git/repositories/${ctx.repoId}/pullRequests/${ctx.prId}/iterations/${iterationId}/changes?${params.toString()}`;
+    return `${apiPath(ctx, true)}/git/repositories/${ctx.repoId}/pullRequests/${ctx.prId}/iterations/${iterationId}/changes?${params.toString()}`;
   }
 
   /**
@@ -148,11 +165,11 @@
    * pin this one endpoint to `7.1-preview.1`.
    */
   function connectionDataUrl(ctx) {
-    return `/${ctx.org}/_apis/connectionData?connectOptions=IncludeServices&api-version=7.1-preview.1`;
+    return `${apiPath(ctx)}/connectionData?connectOptions=IncludeServices&api-version=7.1-preview.1`;
   }
 
   function identityPickerUrl(ctx) {
-    return `/${ctx.org}/_apis/IdentityPicker/Identities?api-version=${IDENTITY_PICKER_API_VERSION}`;
+    return `${apiPath(ctx)}/IdentityPicker/Identities?api-version=${IDENTITY_PICKER_API_VERSION}`;
   }
 
   const IDENTITY_PICKER_PROPERTIES = [
@@ -197,9 +214,7 @@
       params.set('versionDescriptor.version', opts.version);
       params.set('versionDescriptor.versionType', opts.versionType || 'branch');
     }
-    const project = ctx.projectId || ctx.projectName || '';
-    const projectSegment = project ? `/${project}` : '';
-    return `/${ctx.org}${projectSegment}/_apis/git/repositories/${ctx.repoId}/items?${params.toString()}`;
+    return `${apiPath(ctx, true)}/git/repositories/${ctx.repoId}/items?${params.toString()}`;
   }
 
   // ── Path normalization ─────────────────────────────────────────────────

@@ -13,6 +13,7 @@ How to ship the separate GitHub and Azure DevOps browser-extension targets. This
 - [Permissions justification](#permissions-justification)
 - [Chrome Web Store policies — quick reference](#chrome-web-store-policies--quick-reference)
 - [Packaging](#packaging)
+  - [Firefox desktop](#firefox-desktop)
 - [Versioning & releases](#versioning--releases)
 - [Post-publish maintenance](#post-publish-maintenance)
 
@@ -24,10 +25,12 @@ How to ship the separate GitHub and Azure DevOps browser-extension targets. This
 |---|---|---|---|---|
 | GitHub | Chrome Web Store | <https://chromewebstore.google.com/detail/markdown-pr-comments-for/bdkcmcdfnhonfcpdgcmemkpcmnhnhemj> | Live (Unlisted) | 1.10.0 |
 | GitHub | Microsoft Edge Add-ons | <https://microsoftedge.microsoft.com/addons/detail/agomibenjlnikaldoddminkjbokfocgb> | Live (Hidden) | 1.10.0 |
+| GitHub | Firefox Add-ons (AMO) | <https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/> | Live (Desktop 140+) | 1.17.2 |
 | Azure DevOps | Chrome Web Store | <https://chromewebstore.google.com/detail/markdown-pr-comments-for/habbfnkhgmnkhlbakjlnapadamjijbdh> | Live (Unlisted) | 1.1.0 |
 | Azure DevOps | Microsoft Edge Add-ons | <https://microsoftedge.microsoft.com/addons/detail/ajgoipjphffaapagamibikngconoanac> | Live (Hidden) | 1.1.0 |
+| Azure DevOps | Firefox Add-ons (AMO) | <https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-azure-devops/> | Live (Desktop 140+) | 1.5.0 |
 
-> GitHub and ADO use separate listing IDs in each store. Never upload one target's package as an update to the other target's listing.
+> GitHub and ADO use separate listings. Never upload one target's package as an update to the other target's listing.
 
 **End-user install guide:** [INSTALL.md](../INSTALL.md).
 
@@ -38,8 +41,9 @@ How to ship the separate GitHub and Azure DevOps browser-extension targets. This
 | **1. Dev-mode (status quo)** | None | Free | Anyone who can run Developer Mode + `git pull` | Current state. Fine for internal/dogfood use. |
 | **2. Chrome Web Store** | Medium (icons, screenshots, listing copy, ~1–3 day review) | **$5 one-time** developer fee | All Chromium users (Chrome, Brave, Vivaldi, Opera, Arc, …) | Standard public distribution path. |
 | **3. Edge Add-ons** | Medium (same artifacts as Chrome) | **Free** | All Edge users | Slightly slower review (3–7 days). Same zip works as for Chrome. |
-| **4. Self-hosted `.crx`** | Low | Free | Only enterprise-managed machines via Group Policy | Chrome blocks public installs from non-store sources since 2018. Skip unless IT is force-installing it. |
-| **5. Microsoft 365 / Intune force-install** | Depends on IT | Free if covered by org licensing | Microsoft / Azure employees on managed machines | Requires a Web Store or Edge Add-ons listing as the source. |
+| **4. Firefox Add-ons (AMO)** | Medium (separate add-on and source ZIPs) | Free | Desktop Firefox 140+ | AMO distributes the signed extension. |
+| **5. Self-hosted `.crx`** | Low | Free | Only enterprise-managed machines via Group Policy | Chrome blocks public installs from non-store sources since 2018. Skip unless IT is force-installing it. |
+| **6. Microsoft 365 / Intune force-install** | Depends on IT | Free if covered by org licensing | Microsoft / Azure employees on managed machines | Requires a Web Store or Edge Add-ons listing as the source. |
 
 ### Distribution modes inside the Chrome Web Store
 
@@ -52,9 +56,9 @@ When you submit, pick one:
 
 ## Recommended path for this team
 
-- **GitHub:** maintain the existing Chrome and Edge listing IDs.
-- **Azure DevOps:** maintain the approved Chrome and Edge listing IDs separately from the GitHub listings.
-- Keep listings unlisted/hidden during dogfood; switch either listing to public when ready for broader discovery.
+- **GitHub:** maintain the existing Chrome, Edge, and AMO listings. Publish Firefox updates under the same Gecko ID.
+- **Azure DevOps:** maintain the existing Chrome and Edge listings and submit to AMO as a separate desktop add-on.
+- Keep Chrome and Edge listings unlisted/hidden during dogfood; switch either listing to public when ready for broader discovery.
 - Skip self-hosted CRX distribution unless enterprise policy requires it.
 
 ## Pre-publish checklist
@@ -141,8 +145,8 @@ These documents are the source of truth for titles, summaries, descriptions, dis
 4. **Privacy & permissions tab**:
    - Single-purpose declaration: paste the short description.
    - Justify each permission — see [Permissions justification](#permissions-justification).
-  - Provide the public target privacy URL: [PRIVACY.md](../PRIVACY.md) for GitHub or [PRIVACY_ADO.md](../PRIVACY_ADO.md) for ADO.
-   - Confirm no user data is collected, sold, or transferred.
+   - Provide the public target privacy URL: [PRIVACY.md](../PRIVACY.md) for GitHub or [PRIVACY_ADO.md](../PRIVACY_ADO.md) for ADO. Verify the policy includes a Chrome Web Store Limited Use compliance statement.
+   - Verify data usage disclosures and certifications against actual behavior, including local handling and optional transfers such as GitHub Listening with online voices.
 5. **Distribution tab**: pick visibility (Public / Unlisted / Private / Group).
 6. **Submit for review.** Reviews typically take 1–3 business days. Common rejection causes:
    - Missing or insufficient privacy policy
@@ -180,6 +184,10 @@ Both stores require a justification for each requested permission. Use the exact
 > 3. Fetch markdown previews (github.com/preview) and @mention suggestions (github.com/suggestions/...).
 >
 > The extension does not access any other host, does not transmit user data anywhere except back to github.com, and does not contain analytics or telemetry of any kind.
+
+### GitHub `storage` permission
+
+The GitHub extension uses `storage` to keep its preferences and What's new read status in browser-local extension storage so switching GitHub accounts no longer resets them. No review content or credentials are stored there, and the settings are not synced to other devices. Use the full wording in the GitHub submission templates.
 
 ### ADO single-purpose statement
 
@@ -228,7 +236,7 @@ From [Program Policies](https://developer.chrome.com/docs/webstore/program-polic
 - **[Use of Permissions](https://developer.chrome.com/docs/webstore/program-policies/permissions)** — *"Request access to the narrowest permissions necessary to implement your Product's features or services. Don't attempt to 'future proof' your Product by requesting a permission that might benefit services or features that have not yet been implemented."* **This is the policy that rejected 1.0.2** over an unused `activeTab` declaration.
 - **[Single purpose](https://developer.chrome.com/docs/webstore/program-policies/minimum-functionality)** — every extension must have one clear, narrowly-defined purpose. Ours: inline review comments on GitHub PR rich-diff. Don't let scope creep into unrelated areas (e.g. issue tracking, profile editing) without a separate submission.
 - **[Privacy Policy](https://developer.chrome.com/docs/webstore/program-policies/privacy)** — required if your extension handles any user data. Our [PRIVACY.md](../PRIVACY.md) (mirrored as a public gist) covers this.
-- **[Limited Use](https://developer.chrome.com/docs/webstore/program-policies/limited-use)** — data collected can only be used for the user-facing feature; no resale, no off-product ads. We collect no data, so this is trivially satisfied.
+- **[Limited Use](https://developer.chrome.com/docs/webstore/program-policies/limited-use)** — restrict user data use and transfers to the disclosed purpose and other policy-permitted cases. Do not sell data or use it for personalized ads or credit decisions. Publish an affirmative compliance statement and keep it consistent with the dashboard disclosures.
 - **[Disclosure Requirements](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements)** — all functionality must be disclosed in the listing description. Anything the extension does that a user wouldn't infer from the screenshots needs to be in the description.
 - **[Code Readability / no remote code](https://developer.chrome.com/docs/webstore/program-policies/code-readability)** — all JS must be in the package, not loaded from a remote URL. We comply — every `.js` file is in the zip.
 - **[Manifest V3 Requirements](https://developer.chrome.com/docs/webstore/program-policies/mv3-requirements)** — new extensions must be MV3. We are MV3 (see `manifest.json` line 2).
@@ -296,11 +304,31 @@ After release prep, verify the selected target package:
 
 Verification checks the packaged target identity and hosts, top-level manifest, declared scripts/styles/icons, privacy policy, and absence of development-only files.
 
+### Firefox desktop
+
+End users should install from a signed AMO listing, not the unsigned ZIP. The [GitHub listing](https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-comments-github/) and separate [Azure DevOps listing](https://addons.mozilla.org/en-US/firefox/addon/markdown-pr-azure-devops/) are live.
+
+With [Mozilla `web-ext`](https://extensionworkshop.com/documentation/develop/getting-started-with-web-ext/) on `PATH`, run:
+
+```powershell
+.\scripts\package.ps1 -Target github -Firefox
+.\scripts\package.ps1 -Target ado -Firefox
+```
+
+The packager runs `web-ext lint` and builds a Firefox-only ZIP. Select **Firefox** (desktop 140+) and leave Android unchecked in the [AMO Developer Hub](https://addons.mozilla.org/developers/addon/submit/). Upload the selected target's Firefox ZIP, not the Chrome/Edge ZIP, plus its separate reproducible source ZIP:
+
+| Target | Add-on ZIP | Submission template |
+|---|---|---|
+| GitHub | `releases/firefox/<version>/rdc-firefox-<version>.zip` | [AMO_SUBMISSION.md](../.github/skills/rdc-publish-check/templates/AMO_SUBMISSION.md) |
+| Azure DevOps | `releases/firefox/ado/<version>/rdc-firefox-ado-<version>.zip` | [AMO_SUBMISSION_ADO.md](../.github/skills/rdc-publish-check/templates/AMO_SUBMISSION_ADO.md) |
+
+Both packages declare website content (including site request metadata and browser-managed cookies), browsing activity (the current PR context), and personal communications (review comments and replies). ADO also declares personally identifying information for author display and `@mention` lookup. ADO requests go only to the active Azure DevOps origin; see [PRIVACY_ADO.md](../PRIVACY_ADO.md). GitHub review requests go to `github.com`; the separate **Allow online voices** setting explains and controls whether PR text may also be sent to a speech provider (off by default). See [PRIVACY.md](../PRIVACY.md). Neither target collects analytics or telemetry.
+
 ## Versioning & releases
 
 Use semver in `manifest.json`. The Web Store enforces a monotonically increasing version — you cannot re-upload the same version number, even to fix a typo in the listing.
 
-Suggested release flow:
+Suggested Chrome/Edge release flow. For Firefox desktop, follow the [AMO workflow](../.github/skills/rdc-publish-check/SKILL.md#firefox-amo-workflow).
 
 1. Select one target; never release both implicitly.
 2. Bump `extensions/<target>/manifest.json`.

@@ -539,6 +539,16 @@ The action is a sidebar header button (book icon) **and** a CTA in the empty-sta
 
 The sidebar used to auto-hide when the user toggled to source-diff view; 1.0.3 removed that so the sidebar stays available on either view. A click listener on rich/source-diff toggles still re-runs `buildThreadsSidebar` after a 100 ms delay so any newly-rendered threads appear immediately when toggling back to rich-diff. The Threads pane natively goes empty when no rich-diff is visible (no `.grdc-existing-thread` elements exist) and the empty-state CTA takes over.
 
+## Saved settings reset after switching GitHub accounts (2026-12-15 to 2026-12-16)
+
+Confirmed in Chrome with GitHub extension v1.17.0: opening **What's new** saved `1.17.0`, and reloading the same PR kept the value and the dot stayed hidden. Switching GitHub accounts in the same Chrome profile reproduced the missing read marker and the returning dot. To verify, run `localStorage.getItem('grdc_release_notes_seen')` on a GitHub PR before and after switching accounts, without reopening **What's new** after the switch.
+
+On 2026-12-16, the maintainer confirmed that all saved extension settings also reset after switching accounts, not just the read marker. The marker and saved preferences (sidebar layout, display options, and Listening) live in `github.com` local storage, not in extension storage or an account-specific store. Ordinary reloads, different PRs or repos, and new tabs in the same Chromium profile did not reproduce the issue in fixture testing. Switching accounts is a confirmed trigger in Chrome, but the mechanism and whether unrelated site data was cleared remain unverified.
+
+A possible GitHub-only follow-up is to move the read marker and saved preferences together to extension-owned `storage.local`, so clearing GitHub site data no longer resets them. This would require the `storage` permission and updates to privacy and store documentation. Load preferences before rendering the sidebar, preserve cross-tab updates, and migrate any surviving legacy values without overwriting settings already saved in extension storage. Already-lost values cannot be recovered. The proposed settings would remain shared across GitHub accounts in the same browser profile.
+
+Implemented on 2026-12-17 (unreleased) through a settings store with synchronous cached reads. Notes for future changes: writes skip unchanged values so every write produces exactly one change event, and the store ignores the echo of its own writes in order. Without that, a late echo of an earlier write (for example two quick rate changes) would briefly revert the newer value. The one-time migration marker is `grdc_legacy_settings_migrated`; legacy page values are left in place so a downgrade still finds them.
+
 ## Debugging recipes
 
 All extension logs are prefixed `[GRDC]`. Useful queries in DevTools:
@@ -742,6 +752,7 @@ The captured source mapping confirmed the divider-line rule used by the mapper: 
 | `raw.githubusercontent.com` fetches blocked from content script | That host returns `Access-Control-Allow-Origin: *`, which forbids credentialed requests, so private files fail | Always fetch raw source via `github.com/<owner>/<repo>/blob/<sha>/<path>` HTML and extract from `embeddedData` JSON. |
 | Raw source extraction broke when GitHub changed JSON shape | Hardcoded JSON path | `findBlobInJson()` recursively searches all `application/json` `<script>` tags for any object with `rawLines: []` or `rawBlob: ""`. |
 | `stripMarkdown` left an orphan `!` for image syntax `![alt](url)` | Link regex `\[(...)\]\(...\)` ran before image regex `!\[(...)\]\(...\)`, eating the link half of the image and leaving the `!` behind | Run image regex BEFORE link regex. Caught by `tests/textMatch.test.js`. |
+| A paragraph containing `` `snake_case` … `some_other_identifier` `` anchored to a later line, and every following block shifted with it | `stripMarkdown`'s `_…_` italic rule matched across the two identifiers, deleting their underscores so the stripped source no longer matched the rendered text | Protect code spans with placeholders before formatting rules, and only treat `_` / `__` as emphasis at word boundaries (GFM intraword rule, Unicode-aware). PR #31; shared by GitHub and ADO. |
 
 ## Things to consider next
 

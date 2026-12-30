@@ -31,6 +31,22 @@ test('parsePRUrl - tolerates trailing query string / hash / path segments', () =
   assert.equal(ctx.prId, 42);
 });
 
+test('legacy PR URLs use the subdomain as the organization and preserve encoded project paths', () => {
+  const path = '/Demo%20Project/_git/repo/pullrequest/42';
+  const ctx = ado.parsePRUrl(path, 'example.visualstudio.com');
+  assert.equal(ctx.org, 'example');
+  assert.equal(ctx.projectName, 'Demo%20Project');
+  assert.equal(ctx.repoName, 'repo');
+  assert.equal(ctx.prId, 42);
+  assert.equal(ado.parsePRUrl(path, 'dev.azure.com'), null);
+  assert.equal(ado.parsePRUrl(path, 'example.visualstudio.com.invalid'), null);
+
+  ctx.repoId = 'REPO-GUID';
+  assert.equal(ado.threadsUrl(ctx), '/_apis/git/repositories/REPO-GUID/pullRequests/42/threads?api-version=7.1');
+  assert.equal(ado.commentsUrl(ctx, 7), '/_apis/git/repositories/REPO-GUID/pullRequests/42/threads/7/comments?api-version=7.1');
+  assert.equal(ado.iterationsUrl(ctx), '/Demo%20Project/_apis/git/repositories/REPO-GUID/pullRequests/42/iterations?api-version=7.1');
+});
+
 test('parsePRUrl - returns null on non-PR paths', () => {
   assert.equal(ado.parsePRUrl('/'), null);
   assert.equal(ado.parsePRUrl('/myorg/proj'), null);

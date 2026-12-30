@@ -119,6 +119,24 @@
 
   // ── The matching loop ─────────────────────────────────────────────────
 
+  function findMarkdownTableHeader(index, sourceLines, text, lastLine, lastOffset, cleanRenderedText) {
+    if (typeof cleanRenderedText !== 'function') return null;
+    const needle = cleanRenderedText(text);
+    if (!needle) return null;
+
+    // Match a header only above a Markdown divider, not in preceding prose.
+    const dividerRe = /^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?$/;
+    for (let i = lastLine - 1; i + 1 < sourceLines.length; i++) {
+      const offset = index.lineOffsets[i];
+      if (offset <= lastOffset) continue;
+      const divider = sourceLines[i + 1].replace(/^\s*(?:>\s*)*/, '').trim();
+      if ((!divider.includes('|') && !sourceLines[i].includes('|')) || !dividerRe.test(divider)) continue;
+      const header = index.concat.slice(offset, index.lineOffsets[i + 1]).trim();
+      if (header === needle) return { line: i + 1, offset };
+    }
+    return null;
+  }
+
   /**
    * Build a per-file Map<Element, {path, line}> mapping each commentable
    * block in `richDiff` to its source line.
@@ -168,8 +186,10 @@
       : null;
     const frontmatterRowToLine = new Map();
     if (frontmatterTable && frontmatter && frontmatter.keyLines.length > 0) {
-      const bodyRows = frontmatterTable.querySelectorAll(':scope > tbody > tr');
-      const allRows = frontmatterTable.querySelectorAll(':scope > thead > tr, :scope > tbody > tr');
+      const bodyRows = frontmatterTable.querySelectorAll(':scope > tbody > tr:not(.removed)');
+      const allRows = frontmatterTable.querySelectorAll(
+        ':scope > thead > tr:not(.removed), :scope > tbody > tr:not(.removed)'
+      );
       if (bodyRows.length === frontmatter.keyLines.length) {
         bodyRows.forEach((tr, idx) => {
           frontmatterRowToLine.set(tr, frontmatter.keyLines[idx]);
@@ -212,8 +232,8 @@
         if (nested) nested.remove();
       }
       if (clone.tagName === 'TR') {
-        // An edited cell holds `<del>old</del><ins>new</ins>`; only the new text is in the source.
-        clone.querySelectorAll('del').forEach((element) => element.remove());
+        // Only remove deletions created by table merging; authored strikethrough is source text.
+        clone.querySelectorAll('.grdc-table-cell-edited > del').forEach((element) => element.remove());
         const cells = clone.querySelectorAll('td, th');
         if (cells.length) return Array.from(cells).map((cell) => cell.textContent).join(' ');
       }
@@ -250,7 +270,9 @@
         const rowIndex = allRows.indexOf(block);
 
         if (rowIndex === 0 || !tableHeaderLine.has(table)) {
-          const result = findTextInSource(sourceIndex, rawText, lastOffset);
+          const result = (rowIndex === 0 &&
+            findMarkdownTableHeader(sourceIndex, sourceLines, rawText, lastLine, lastOffset, cleanRenderedText)) ||
+            findTextInSource(sourceIndex, rawText, lastOffset);
           if (result.offset > lastOffset) {
             line = result.line;
             lastOffset = result.offset;

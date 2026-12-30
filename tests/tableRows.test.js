@@ -86,6 +86,42 @@ test('mergeReplacedTables: one edited cell becomes one changed row, not two whol
   assert.equal(mergeReplacedTables(root), 0, 'running again changes nothing');
 });
 
+test('mergeReplacedTables: a link URL change is marked even when its text is unchanged', () => {
+  const root = replacedTable(
+    [['Item', 'Link'], ['Guide', '<a href="/old">Open guide</a>']],
+    [['Item', 'Link'], ['Guide', '<a href="/new">Open guide</a>']]);
+  assert.equal(mergeReplacedTables(root), 1);
+  const cell = root.querySelector('tbody tr td:nth-child(2)');
+  assert.equal(cell.querySelector('del a').getAttribute('href'), '/old');
+  assert.equal(cell.querySelector('ins a').getAttribute('href'), '/new');
+  assert.equal(cell.querySelector('del a').textContent, cell.querySelector('ins a').textContent);
+});
+
+test('mergeReplacedTables: changing the destination of an image link marks the row', () => {
+  const badge = (href) => `<a href="${href}"><img src="/badge.svg" alt="Status"></a>`;
+  const root = replacedTable([['Status'], [badge('/old')]], [['Status'], [badge('/new')]]);
+  assert.equal(mergeReplacedTables(root), 1);
+  const [row] = findChangeBlocks(root);
+  assert.equal(row.querySelector('del a').getAttribute('href'), '/old');
+  assert.equal(row.querySelector('ins a').getAttribute('href'), '/new');
+  assert.equal(row.querySelectorAll('del a img, ins a img').length, 2);
+});
+
+test('mergeReplacedTables: inserting a row before identical link labels leaves existing rows unchanged', () => {
+  const linkRow = (href) => ['Guide', `<a href="${href}">Open</a>`];
+  const head = ['Item', 'Link'];
+  const root = replacedTable(
+    [head, linkRow('/a'), linkRow('/b')],
+    [head, linkRow('/new'), linkRow('/a'), linkRow('/b')]);
+  assert.equal(mergeReplacedTables(root), 1);
+  const changes = findChangeBlocks(root);
+  assert.equal(changes.length, 1);
+  assert.ok(changes[0].classList.contains('added'));
+  assert.equal(changes[0].querySelector('a').getAttribute('href'), '/new');
+  assert.deepEqual(Array.from(root.querySelectorAll('tbody a'), (a) => a.getAttribute('href')),
+    ['/new', '/a', '/b']);
+});
+
 test('mergeReplacedTables: added and dropped rows are marked in place', () => {
   const root = replacedTable(
     [['Item', 'Owner'], ['Alpha', 'Ann'], ['Beta', 'Bob'], ['Gamma', 'Gil'], ['Delta', 'Dan']],

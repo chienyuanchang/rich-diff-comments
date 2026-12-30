@@ -39,6 +39,10 @@
 
   const rowText = (tr) => Array.from(tr.cells, (cell) => cell.textContent.trim()).join('\u0001');
   const firstCell = (tr) => (tr.cells[0] ? tr.cells[0].textContent.trim() : '');
+  const cellLinks = (cell) => Array.from(cell.querySelectorAll('a[href]'), (anchor) => anchor.getAttribute('href'));
+  const rowSignature = (tr) => JSON.stringify(
+    Array.from(tr.cells, (cell) => [cell.textContent.trim(), cellLinks(cell)])
+  );
 
   // Longest common subsequence of keys → [oldIndex, newIndex] pairs.
   function matchingRows(oldKeys, newKeys) {
@@ -59,8 +63,8 @@
     return pairs;
   }
 
-  // Align old and new rows in order: identical rows first, then rows that keep
-  // their first cell (usually the row's name) between them. Returns
+  // Align unchanged rows first, then fall back to visible text and the first
+  // cell (usually the row's name) to pair edits between them. Returns
   // [{ old, new }] where either side may be missing (dropped / added row).
   function alignRows(oldRows, newRows, keys) {
     if (!keys.length) {
@@ -91,9 +95,15 @@
     const doc = newRow.ownerDocument;
     Array.from(newRow.cells).forEach((cell, index) => {
       const old = oldRow.cells[index];
-      if (old.textContent.trim() === cell.textContent.trim()) return;
-      const added = cell.textContent.trim() ? wrapChildren(doc, 'ins', cell) : null;
-      if (old.textContent.trim()) cell.append(wrapChildren(doc, 'del', old));
+      const oldText = old.textContent.trim();
+      const newText = cell.textContent.trim();
+      const oldLinks = cellLinks(old);
+      const newLinks = cellLinks(cell);
+      if (oldText === newText &&
+          JSON.stringify(oldLinks) === JSON.stringify(newLinks)) return;
+      cell.classList.add('grdc-table-cell-edited');
+      const added = (newText || newLinks.length) ? wrapChildren(doc, 'ins', cell) : null;
+      if (oldText || oldLinks.length) cell.append(wrapChildren(doc, 'del', old));
       if (added) cell.append(added);
     });
   }
@@ -115,9 +125,12 @@
       const newTable = soleTable(ins);
       if (!oldTable || !newTable) return;
 
+      del.classList.add('grdc-table-merge-source');
+      ins.classList.add('grdc-table-merge-source');
+      newTable.classList.add('grdc-table-merge-output');
       const newRows = Array.from(newTable.rows);
       let pending = []; // dropped rows waiting for the next kept row
-      alignRows(Array.from(oldTable.rows), newRows, [rowText, firstCell]).forEach((step) => {
+      alignRows(Array.from(oldTable.rows), newRows, [rowSignature, rowText, firstCell]).forEach((step) => {
         if (!step.new) {
           step.old.classList.add('removed');
           pending.push(step.old);

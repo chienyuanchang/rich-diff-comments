@@ -133,4 +133,37 @@ test.describe('GitHub table-row thread markers', () => {
     await expect(dataRow.locator('.grdc-comment-btn')).toHaveCount(1);
     await expect(table(page).locator('tr.grdc-thread-row .grdc-existing-thread')).toHaveCount(3);
   });
+
+  test('merging a replaced table does not trigger a reinit that drops an open draft', async ({ page }) => {
+    let initCount = 0;
+    page.on('console', (message) => {
+      if (message.text().startsWith('[GRDC] Initialized:')) initCount += 1;
+    });
+    await setupFixture(page, 'yaml-frontmatter', {
+      rawSource: { [fixtures.yamlFrontmatter.path]: fixtures.yamlFrontmatter.source },
+      routeData: routeDataWithTableThreads(),
+    });
+    await gotoPRPage(page);
+    await page.evaluate(() => {
+      const current = document.querySelector('.markdown-body table:last-of-type');
+      const old = current.cloneNode(true);
+      old.querySelector('tbody td:nth-child(2)').textContent = 'Old Author';
+      const del = document.createElement('del');
+      const ins = document.createElement('ins');
+      del.append(old);
+      current.before(del, ins);
+      ins.append(current);
+    });
+    await injectExtension(page);
+    await waitForInit(page);
+
+    const row = table(page).locator('tbody tr:not(.grdc-thread-row)').filter({ hasText: 'Test User' });
+    await row.hover();
+    await row.locator('.grdc-comment-btn').dispatchEvent('click');
+    const draft = page.locator('.grdc-comment-box textarea');
+    await draft.fill('Keep this table-row draft.');
+    await page.waitForTimeout(1200);
+    await expect(draft).toHaveValue('Keep this table-row draft.');
+    expect(initCount).toBe(1);
+  });
 });

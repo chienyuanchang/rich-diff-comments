@@ -1724,7 +1724,10 @@
       findTextInSource._logCount = 0; // reset per-file diagnostic counter
       const rawSource = rawSources[idx];
       const sourceLines = rawSource ? rawSource.split('\n') : null;
-      mergeReplacedTables(richDiff);
+      if (mergeReplacedTables(richDiff)) {
+        const mergedTables = Array.from(richDiff.querySelectorAll('.grdc-table-merge-output'));
+        setTimeout(() => mergedTables.forEach((table) => table.classList.remove('grdc-table-merge-output')), 0);
+      }
       const perFileMap = mapBlocksToSourceLines(richDiff, sourceLines, path, deps, console.log.bind(console));
       perFileMap.forEach((info, el) => {
         fileLineMap.set(el, info);
@@ -6578,6 +6581,11 @@
       let shouldReinit = false;
       for (const m of mutations) {
         if (m.target.closest?.(reviewUiSelector)) continue;
+        const tableMergeNodes = [...m.addedNodes, ...m.removedNodes].filter((node) => node.nodeType === 1);
+        if (m.target.closest?.('.grdc-table-merge-output') ||
+            tableMergeNodes.some((node) => node.matches('.grdc-table-merge-source, .grdc-table-merge-output'))) {
+          continue;
+        }
         const inRichDiff = !!m.target.closest?.('.prose-diff');
         if (inRichDiff && Array.from(m.removedNodes).some(
           (node) => node.nodeType !== 1 || !node.matches(reviewUiSelector)

@@ -30,6 +30,7 @@ const deps = {
   cleanRenderedText: textMatch.cleanRenderedText,
   computeTableRowLine: tableRows.computeTableRowLine,
   findFrontmatterRange: textMatch.findFrontmatterRange,
+  mergeReplacedTables: tableRows.mergeReplacedTables,
 };
 
 // Build a jsdom-rendered `<div class="markdown-body">` from a body-HTML
@@ -185,6 +186,61 @@ test('frontmatter top-level keys (`<th>` cells) get + buttons on their key sourc
   assert.equal(lineOf(map, rd, 'tr', 0), 2);
   assert.equal(lineOf(map, rd, 'tr', 1), 3);
   assert.equal(lineOf(map, rd, 'tr', 2), 4);
+});
+
+test('frontmatter mapping ignores removed keys when an edited table is merged', () => {
+  const source = [
+    '---',              // 1
+    'name: Current',    // 2
+    'status: active',   // 3
+    '---',              // 4
+    '',
+    '# Title',          // 6
+  ];
+  const rd = richDiff(`
+    <del><table><tbody>
+      <tr><th>name</th><td>Old</td></tr>
+      <tr><th>obsolete</th><td>gone</td></tr>
+      <tr><th>status</th><td>draft</td></tr>
+    </tbody></table></del>
+    <ins><table><tbody>
+      <tr><th>name</th><td>Current</td></tr>
+      <tr><th>status</th><td>active</td></tr>
+    </tbody></table></ins>
+    <h1>Title</h1>
+  `);
+  assert.equal(tableRows.mergeReplacedTables(rd), 1);
+  const map = mapBlocksToSourceLines(rd, source, 'doc.md', deps);
+  const rows = rd.querySelectorAll('table > tbody > tr');
+  assert.equal(lineOf(map, rd, 'tr', 0), 2);
+  assert.equal(map.has(rows[1]), false, 'a removed frontmatter key has no current source line');
+  assert.equal(lineOf(map, rd, 'tr', 2), 3);
+  assert.equal(lineOf(map, rd, 'h1'), 6);
+});
+
+test('strikethrough in a table header does not match identical text outside the table', () => {
+  const source = [
+    '# Title',                  // 1
+    '<!-- Old Name Value -->',  // 2 — not rendered as a block
+    'Old Name Value',          // 3
+    '| ~~Old~~ Name | Value |', // 4
+    '|---|---|',                // 5
+    '| Alpha | 1 |',            // 6
+    'After table.',             // 7
+  ];
+  const rd = richDiff(`
+    <h1>Title</h1>
+    <p>Old Name Value</p>
+    <table>
+      <thead><tr><th><del>Old</del> Name</th><th>Value</th></tr></thead>
+      <tbody><tr><td>Alpha</td><td>1</td></tr></tbody>
+    </table>
+    <p>After table.</p>
+  `);
+  const map = mapBlocksToSourceLines(rd, source, 'doc.md', deps);
+  assert.equal(lineOf(map, rd, 'thead tr'), 4);
+  assert.equal(lineOf(map, rd, 'tbody tr'), 6);
+  assert.equal(lineOf(map, rd, 'p', 1), 7);
 });
 
 test('frontmatter nested rows (e.g. inside a `related:` array cell) do NOT poison body line numbers', () => {

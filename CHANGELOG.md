@@ -6,9 +6,10 @@ All notable changes to Markdown PR Comments for GitHub (formerly *Rich Diff Comm
 
 ### Fixed
 
-- **Edited tables show only what changed.** Changing one cell used to show the whole table twice, once as removed and once as added, and every row counted as changed. The table now appears once: edited cells show the old and new text, and only added, removed or edited rows are highlighted and counted in Changes.
-- **Comments on a table row appear under that row.** They used to collect below the whole table, which made it hard to tell which row each comment was about.
+- **Edited tables show only what changed.** The table appears once, with only added, removed or edited rows highlighted and counted in Changes. That includes links whose destination changed even though their text or badge looks the same.
+- **Comments on a table row stay with that row.** They appear beneath the row they refer to, remain open while the table is updated, and are skipped by Listening instead of being announced as removed content.
 - **Comments on frontmatter fields land on the right line.** When a field name at the top of the file contained a space (such as `PRD Name:`), every comment on the frontmatter table went to the same line instead of the field you chose.
+- **Table header comments land on the header.** Repeated text earlier in the document no longer pulls comments away from a matching Markdown table header.
 
 ## [1.17.2] — 2026-12-21
 

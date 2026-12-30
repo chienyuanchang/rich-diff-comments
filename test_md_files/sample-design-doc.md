@@ -117,6 +117,22 @@ sequenceDiagram
 | Telemetry | New | Emit counters for backend selection and cache hit rate |
 | Tests | New | Unit + integration tests for routing and cache |
 
+### Table rich-diff regression checks (PR #21)
+
+With the local build from PR #21 enabled, open this file in **Files changed** and switch to rich diff.
+
+1. In **Impact Analysis**, confirm the old and new tables appear as one. `Service.validate` should remain unmarked, `Application.start` should show an edited cell, and `Cache.lookup` should show as added.
+2. In **Risks**, `CLI flag naming conflict` should show as removed and disappear when **Show removed content** is off. The **Pin version** text now links to a guide without changing the displayed wording; that cell should still count as edited.
+3. Use the inline **+** on `Application.start` and `Cache.lookup`. The editor and posted thread should appear directly below the corresponding row. Switch to source diff to verify that each comment points to the matching Markdown row.
+4. On the **Cache settings** table below, post a comment and enable **Listening**. Play the change for the new table: it should read the table without reading the comment or announcing its row as removed.
+
+### Cache settings
+
+| Setting | Default |
+|---------|---------|
+| `cache_size` | 1024 |
+| `cache_enabled` | true |
+
 ---
 
 ## Implementation Phases
@@ -316,12 +332,11 @@ tasks:
 
 | Risk | Likelihood | Impact | Mitigation |
 |------|------------|--------|------------|
-| Service URL changes upstream | Medium | Medium | Pin version; capture URL in config |
+| Service URL changes upstream | Medium | Medium | [Pin version](https://example.com/version-pinning); capture URL in config |
 | Routing table drift | Low | High | Cover with unit tests per supported type |
 | Backward compatibility regressions | Low | High | Default kwargs unchanged; add regression tests |
 | Cache poisoning via shared key | Low | High | Include caller identity in cache key |
 | Memory pressure from oversized cache | Medium | Medium | LRU eviction; expose `--cache-size`; document tuning |
-| CLI flag naming conflict | Low | Low | Prefix with `--service-` / `--cache-` |
 | Network flakiness in integration tests | Medium | Low | Mark slow tests `@pytest.mark.slow`; skip by default |
 
 ---

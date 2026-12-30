@@ -10,6 +10,7 @@ All notable changes to Markdown PR Comments for GitHub (formerly *Rich Diff Comm
 
 - **Edited tables show only what changed.** The table appears once, with only added, removed or edited rows highlighted and counted in Changes. In edited cells, old values are struck through so they're easy to tell apart from the new ones. Deleted frontmatter fields now show both the field name and value as removed. Changes include links whose destination changed even though their text or badge looks the same.
 - **Comments on a table row stay with that row.** They appear beneath the row they refer to, remain open while the table is updated, and are skipped by Listening instead of being announced as removed content.
+- **Click the help button again to close What's new.** The help button now opens and closes the notes, just like the × button. If the sidebar was collapsed before you opened the notes, it collapses again.
 
 ### Fixed
 

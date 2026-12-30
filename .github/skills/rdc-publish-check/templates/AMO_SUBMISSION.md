@@ -80,6 +80,8 @@ Paste into **Submit a New Version → Describe Version → Release Notes**. Thes
 Edited tables now appear once in rich diff, with only added, removed, or edited rows highlighted. In edited cells, the old value is struck through beside the new one, and link destination changes are shown even when the link text stays the same. Comments on a table row appear right beneath that row.
 
 Comments on frontmatter fields now land on the right line even when a field name contains a space, and table header comments no longer jump to matching text earlier in the document.
+
+Clicking the help button again now closes What's new, just like the × button.
 ```
 
 ## Notes to Reviewer

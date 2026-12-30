@@ -221,6 +221,7 @@ https://github.com/chienyuanchang/rich-diff-comments/blob/main/PRIVACY.md
 
 - **Edited tables show only what changed.** The table appears once, with only added, removed, or edited rows highlighted. Old cell values are struck through beside the new ones, and link destination changes are included.
 - **Comments on a table row stay with that row.** They appear beneath the row they refer to and stay open while the table updates.
+- **Click the help button again to close What's new**, just like the × button.
 
 #### Fixed
 
